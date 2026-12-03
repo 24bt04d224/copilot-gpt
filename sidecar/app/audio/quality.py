@@ -308,6 +308,63 @@ def run_quality_benchmark(
     return results
 
 
+def diagnose_rnnoise_fast_cadence(
+    vad_model_path: Path | None = DEFAULT_SILERO_MODEL_PATH,
+    vad_threshold: float = 0.022,
+) -> dict[str, object]:
+    """Measure why RNNoise drops VAD recall on synthetic fast_cadence (0.886 -> 0.159).
+
+    Checks frame-boundary padding vs whole-chunk processing, pyrnnoise internal
+    speech-probability gating / RMS attenuation, and Silero VAD probability shift.
+    """
+    sc = next(s for s in generate_synthetic_scenarios() if s.name == "fast_cadence")
+    raw_48k = sc.noisy_48k_i16
+    raw_16k = to_mono_16k_float32(raw_48k, src_rate=48000, channels=1)
+    raw_rms = float(np.sqrt(np.mean(np.square(raw_48k.astype(np.float64)))))
+
+    d_frame = RNNoiseDenoiser(sample_rate=48000)
+    if not d_frame.is_available:
+        return {"rnnoise_available": False}
+
+    n_48k_frames = len(raw_48k) // RNNoiseDenoiser.FRAME_SAMPLES
+    frame_chunks: list[np.ndarray] = []
+    rn_probs: list[float] = []
+    for i in range(n_48k_frames):
+        f480 = raw_48k[i * RNNoiseDenoiser.FRAME_SAMPLES : (i + 1) * RNNoiseDenoiser.FRAME_SAMPLES]
+        out_480, p = d_frame.process_frame_10ms(f480)
+        frame_chunks.append(out_480)
+        rn_probs.append(p)
+    rnn_frame_48k = np.concatenate(frame_chunks)
+    rnn_frame_rms = float(np.sqrt(np.mean(np.square(rnn_frame_48k.astype(np.float64)))))
+
+    d_whole = RNNoiseDenoiser(sample_rate=48000)
+    rnn_whole_48k, _ = d_whole.process_chunk(raw_48k, partial=True)
+    rnn_whole_rms = float(np.sqrt(np.mean(np.square(rnn_whole_48k.astype(np.float64)))))
+
+    rnn_16k = to_mono_16k_float32(rnn_frame_48k, src_rate=48000, channels=1)
+    vad_raw = SileroVADOnnx(model_path=vad_model_path, threshold=vad_threshold)
+    vad_rnn = SileroVADOnnx(model_path=vad_model_path, threshold=vad_threshold)
+    n_vad = min(len(sc.vad_truth_frames), len(raw_16k) // SileroVADOnnx.FRAME_SAMPLES, len(rnn_16k) // SileroVADOnnx.FRAME_SAMPLES)
+    truth = sc.vad_truth_frames[:n_vad]
+    raw_vp = np.array([vad_raw.is_speech(raw_16k[i * 512 : (i + 1) * 512])[1] for i in range(n_vad)], dtype=np.float64)
+    rnn_vp = np.array([vad_rnn.is_speech(rnn_16k[i * 512 : (i + 1) * 512])[1] for i in range(n_vad)], dtype=np.float64)
+
+    return {
+        "rnnoise_available": True,
+        "raw_rms_i16": round(raw_rms, 2),
+        "rnnoise_frame_rms_i16": round(rnn_frame_rms, 2),
+        "rnnoise_whole_chunk_rms_i16": round(rnn_whole_rms, 2),
+        "rms_attenuation_ratio": round(raw_rms / max(1e-9, rnn_frame_rms), 2),
+        "frame_vs_whole_identical": bool(abs(rnn_frame_rms - rnn_whole_rms) < 1e-3),
+        "pyrnnoise_mean_prob": round(float(np.mean(rn_probs)), 4),
+        "pyrnnoise_frames_above_0_5": int(sum(1 for p in rn_probs if p > 0.5)),
+        "pyrnnoise_total_frames": len(rn_probs),
+        "silero_raw_truth_median_prob": round(float(np.median(raw_vp[truth])), 4),
+        "silero_rnnoise_truth_median_prob": round(float(np.median(rnn_vp[truth])), 4),
+        "vad_threshold": vad_threshold,
+    }
+
+
 def summarize_rnnoise_recommendation(results: list[AudioQualityMetrics]) -> dict[str, object]:
     """Determine whether RNNoise should be optional based on measured SNR, F1, and latency."""
     raw_rows = {r.scenario: r for r in results if r.mode == "raw"}
@@ -328,11 +385,21 @@ def summarize_rnnoise_recommendation(results: list[AudioQualityMetrics]) -> dict
 
     return {
         "rnnoise_optional": True,
+        "rnnoise_enabled_by_default": False,
+        "fast_cadence_finding": (
+            "Root cause: pyrnnoise internal VAD/suppression classifies 8 Hz AM-modulated "
+            "synthetic harmonic bursts as non-speech (~91% of 10 ms frames < 0.5 prob), "
+            "attenuating RMS by ~3.18x (5192.8 -> 1633.8); this pushes Silero VAD's "
+            "already-marginal synthetic-tone probability (median 0.0418 raw) down to 0.0113 "
+            "(below threshold 0.022), causing the 0.886 -> 0.159 recall drop. "
+            "Frame-by-frame (10 ms) vs whole-chunk processing produce identical RMS, ruling out "
+            "frame-boundary padding or sample normalization."
+        ),
         "reason": (
-            "RNNoise substantially improves SNR on stationary noise (e.g., fan_noise) "
-            "at low per-frame CPU cost, but can slightly attenuate clean/fast-cadence formants "
-            "or alter SNR on already-clean inputs; keeping RNNoise as a user-toggleable "
-            "(optional, enabled for noisy mic, bypassable for clean/loopback) stage is optimal."
+            "Keep RNNoise disabled by default (optional user toggle). While RNNoise improves SNR "
+            "on stationary noise (e.g., fan_noise), it attenuates synthetic fast-cadence bursts "
+            "and degrades speaker_bleed SNR; furthermore, synthetic formant benchmarks do not "
+            "prove real-world speech WER."
         ),
         "snr_deltas_db": snr_deltas,
         "vad_f1_deltas": f1_deltas,

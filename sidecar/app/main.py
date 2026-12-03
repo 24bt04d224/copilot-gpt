@@ -23,6 +23,7 @@ from app.system.resources import get_resource_status
 
 class CredentialsPayload(BaseModel):
     credentials: Dict[str, str] = Field(default_factory=dict)
+    replace: bool = True
 
 
 class SessionStartPayload(BaseModel):
@@ -58,7 +59,19 @@ def create_app(session_manager: Optional[SessionManager] = None) -> FastAPI:
 
     @app.post("/internal/credentials")
     async def internal_credentials(payload: CredentialsPayload):
-        configured = manager.set_credentials(payload.credentials)
+        configured = manager.set_credentials(
+            payload.credentials, replace=payload.replace
+        )
+        return {"status": "ok", "configured_providers": configured}
+
+    @app.delete("/internal/credentials")
+    async def delete_all_internal_credentials():
+        manager.clear_credentials()
+        return {"status": "ok", "configured_providers": []}
+
+    @app.delete("/internal/credentials/{provider}")
+    async def delete_internal_credential(provider: str):
+        configured = manager.remove_credential(provider)
         return {"status": "ok", "configured_providers": configured}
 
     @app.post("/session/start")

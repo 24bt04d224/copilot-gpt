@@ -1,0 +1,1938 @@
+{
+  "version": "1.0",
+  "split": "dev",
+  "count": 110,
+  "examples": [
+    {
+      "id": "dev-001",
+      "text": "What is the difference between optimistic and pessimistic locking in SQL?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "direct_technical",
+      "tags": [
+        "direct"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-002",
+      "text": "How does garbage collection work in the JVM?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "direct_technical",
+      "tags": [
+        "direct"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-003",
+      "text": "What is the CAP theorem and how does it apply to distributed databases?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "direct_technical",
+      "tags": [
+        "direct"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-004",
+      "text": "How do HTTP/2 multiplexing and head-of-line blocking differ from HTTP/1.1?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "direct_technical",
+      "tags": [
+        "direct"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-005",
+      "text": "What are the main differences between processes and threads in Linux?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "direct_technical",
+      "tags": [
+        "direct"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-006",
+      "text": "How does TLS 1.3 handshake reduce connection latency compared to TLS 1.2?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "direct_technical",
+      "tags": [
+        "direct"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-007",
+      "text": "What is the difference between an index scan and a sequential scan in Postgres?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "direct_technical",
+      "tags": [
+        "direct"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-008",
+      "text": "Can you explain how React reconciliation and the virtual DOM work?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "direct_technical",
+      "tags": [
+        "direct"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-009",
+      "text": "What is a dead letter queue and when would you use one in Kafka?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "direct_technical",
+      "tags": [
+        "direct",
+        "stt_phrasing"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-010",
+      "text": "How do you prevent SQL injection and CSRF attacks in a REST API?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "direct_technical",
+      "tags": [
+        "direct"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-011",
+      "text": "explain how consistent hashing minimizes key movement during node scaling",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "implicit_technical",
+      "tags": [
+        "implicit",
+        "punctuation_free"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-012",
+      "text": "walk me through your CI CD pipeline and rollback strategy",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "implicit_technical",
+      "tags": [
+        "implicit",
+        "punctuation_free",
+        "stt_error"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-013",
+      "text": "describe the trade offs between monolithic and microservices architectures",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "implicit_technical",
+      "tags": [
+        "implicit",
+        "punctuation_free",
+        "stt_error"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-014",
+      "text": "explain what happens when you type a URL in the browser",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "implicit_technical",
+      "tags": [
+        "implicit",
+        "punctuation_free"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-015",
+      "text": "tell me about your experience with Kubernetes pod autoscaling",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "implicit_technical",
+      "tags": [
+        "implicit",
+        "punctuation_free"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-016",
+      "text": "discuss how database connection pooling improves throughput under load",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "implicit_technical",
+      "tags": [
+        "implicit",
+        "punctuation_free"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-017",
+      "text": "walk me through how you debugged a memory leak in production",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "implicit_technical",
+      "tags": [
+        "implicit",
+        "punctuation_free"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-018",
+      "text": "explain the difference between eventual consistency and strong consistency",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Technical",
+      "subtype": "implicit_technical",
+      "tags": [
+        "implicit",
+        "punctuation_free"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-019",
+      "text": "Write a function to reverse a singly linked list iteratively and recursively.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Coding",
+      "subtype": "coding",
+      "tags": [
+        "coding"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-020",
+      "text": "How would you implement an LRU cache with O(1) get and put operations?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Coding",
+      "subtype": "coding",
+      "tags": [
+        "coding"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-021",
+      "text": "Can you write code to detect a cycle in a directed graph?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Coding",
+      "subtype": "coding",
+      "tags": [
+        "coding"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-022",
+      "text": "Given an array of integers, find two numbers that add up to a target sum.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Coding",
+      "subtype": "coding",
+      "tags": [
+        "coding",
+        "imperative"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-023",
+      "text": "implement a binary tree level order traversal using a queue",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Coding",
+      "subtype": "coding",
+      "tags": [
+        "coding",
+        "punctuation_free"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-024",
+      "text": "What is the time complexity and space complexity of merge sort?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Coding",
+      "subtype": "coding",
+      "tags": [
+        "coding"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-025",
+      "text": "Write an algorithm to merge overlapping intervals in an array.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Coding",
+      "subtype": "coding",
+      "tags": [
+        "coding"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-026",
+      "text": "how do you find the kth largest element in an unsorted stream",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Coding",
+      "subtype": "coding",
+      "tags": [
+        "coding",
+        "punctuation_free"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-027",
+      "text": "Solve the coin change dynamic programming problem and explain the recurrence.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Coding",
+      "subtype": "coding",
+      "tags": [
+        "coding"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-028",
+      "text": "Write a function to validate balanced parentheses in a string.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Coding",
+      "subtype": "coding",
+      "tags": [
+        "coding",
+        "multi_segment"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": [
+        {
+          "speaker": "Interviewer",
+          "timestamp": 1.0,
+          "text": "Write a function to",
+          "is_final": false
+        },
+        {
+          "speaker": "Interviewer",
+          "timestamp": 1.4,
+          "text": "Write a function to validate",
+          "is_final": false
+        },
+        {
+          "speaker": "Interviewer",
+          "timestamp": 2.0,
+          "text": "balanced parentheses in a string.",
+          "is_final": true
+        }
+      ],
+      "expected_accumulated_text": "Write a function to validate balanced parentheses in a string."
+    },
+    {
+      "id": "dev-029",
+      "text": "How would you design a distributed rate limiter for an API gateway?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "SystemDesign",
+      "subtype": "system_design",
+      "tags": [
+        "system_design"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-030",
+      "text": "Design a URL shortener service like bit.ly that handles 100M daily active users.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "SystemDesign",
+      "subtype": "system_design",
+      "tags": [
+        "system_design"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-031",
+      "text": "How would you architect a real-time notification system across push, email, and SMS?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "SystemDesign",
+      "subtype": "system_design",
+      "tags": [
+        "system_design"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-032",
+      "text": "Let's do a system design for a ride-sharing dispatch backend.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "SystemDesign",
+      "subtype": "system_design",
+      "tags": [
+        "system_design"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-033",
+      "text": "how would you scale a multi tenant analytics dashboard to sub second queries",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "SystemDesign",
+      "subtype": "system_design",
+      "tags": [
+        "system_design",
+        "punctuation_free",
+        "stt_error"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-034",
+      "text": "Design a distributed cache with eviction policies and replication.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "SystemDesign",
+      "subtype": "system_design",
+      "tags": [
+        "system_design"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-035",
+      "text": "How would you design the data model for an e-commerce order management system?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "SystemDesign",
+      "subtype": "system_design",
+      "tags": [
+        "system_design"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-036",
+      "text": "Architect a log ingestion pipeline capable of handling 1 million events per second.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "SystemDesign",
+      "subtype": "system_design",
+      "tags": [
+        "system_design"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-037",
+      "text": "How do you design a payment ledger that guarantees idempotency and zero double-charging?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "SystemDesign",
+      "subtype": "system_design",
+      "tags": [
+        "system_design"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-038",
+      "text": "explain the high level architecture of a video transcoding and streaming platform",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "SystemDesign",
+      "subtype": "system_design",
+      "tags": [
+        "system_design",
+        "punctuation_free"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-039",
+      "text": "Tell me about yourself and walk me through your resume.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "HR",
+      "subtype": "hr",
+      "tags": [
+        "hr"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-040",
+      "text": "Why are you leaving your current organization?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "HR",
+      "subtype": "hr",
+      "tags": [
+        "hr",
+        "indian_english"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-041",
+      "text": "What is your current CTC and what are your salary expectations?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "HR",
+      "subtype": "hr",
+      "tags": [
+        "hr",
+        "indian_english"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-042",
+      "text": "What is your official notice period and is it negotiable?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "HR",
+      "subtype": "hr",
+      "tags": [
+        "hr",
+        "indian_english"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-043",
+      "text": "Why do you want to work at our company specifically?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "HR",
+      "subtype": "hr",
+      "tags": [
+        "hr"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-044",
+      "text": "Are you comfortable relocating to Bengaluru for this role?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "HR",
+      "subtype": "hr",
+      "tags": [
+        "hr",
+        "indian_english"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-045",
+      "text": "What would you consider your greatest strength and greatest weakness?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "HR",
+      "subtype": "hr",
+      "tags": [
+        "hr"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-046",
+      "text": "Where do you see yourself in the next three to five years?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "HR",
+      "subtype": "hr",
+      "tags": [
+        "hr"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-047",
+      "text": "Tell me about a time you disagreed with your manager on a technical decision.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Behavioral",
+      "subtype": "behavioral",
+      "tags": [
+        "behavioral"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-048",
+      "text": "Describe a time when you had to deliver a project under a very tight deadline.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Behavioral",
+      "subtype": "behavioral",
+      "tags": [
+        "behavioral"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-049",
+      "text": "What would you do if a production deployment broke checkout on a Friday evening?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Behavioral",
+      "subtype": "behavioral",
+      "tags": [
+        "behavioral"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-050",
+      "text": "Give me an example of a time you mentored a junior engineer through a tough problem.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Behavioral",
+      "subtype": "behavioral",
+      "tags": [
+        "behavioral"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-051",
+      "text": "Share a situation where requirements changed mid-sprint and how you adapted.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Behavioral",
+      "subtype": "behavioral",
+      "tags": [
+        "behavioral"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-052",
+      "text": "Tell me about your biggest failure in a project and what you learned from it.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Behavioral",
+      "subtype": "behavioral",
+      "tags": [
+        "behavioral"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-053",
+      "text": "How would you handle a teammate who consistently misses code review commitments?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Behavioral",
+      "subtype": "behavioral",
+      "tags": [
+        "behavioral"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-054",
+      "text": "Describe a time you had to make a decision with incomplete data.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Behavioral",
+      "subtype": "behavioral",
+      "tags": [
+        "behavioral"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-055",
+      "text": "Tell me about a conflict with a product manager and how you resolved it.",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Behavioral",
+      "subtype": "behavioral",
+      "tags": [
+        "behavioral"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-056",
+      "text": "Suppose you inherit a legacy service with zero tests, how would you approach it?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "Behavioral",
+      "subtype": "behavioral",
+      "tags": [
+        "behavioral"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-057",
+      "text": "What about the cold start latency in that serverless setup?",
+      "is_actionable": true,
+      "expected_detector_type": "follow_up",
+      "expected_category": "FollowUp",
+      "subtype": "follow_up",
+      "tags": [
+        "follow_up"
+      ],
+      "previous_question": "How did you build the image processing pipeline?",
+      "previous_category": "SystemDesign",
+      "conversation_history": [
+        {
+          "speaker": "interviewer",
+          "text": "How did you build the image processing pipeline?"
+        },
+        {
+          "speaker": "candidate",
+          "text": "We used AWS Lambda triggered by S3 upload events to resize images."
+        }
+      ],
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-058",
+      "text": "Could you elaborate on how you handled partial failures there?",
+      "is_actionable": true,
+      "expected_detector_type": "follow_up",
+      "expected_category": "FollowUp",
+      "subtype": "follow_up",
+      "tags": [
+        "follow_up"
+      ],
+      "previous_question": "Tell me about a time you migrated a monolithic database.",
+      "previous_category": "Behavioral",
+      "conversation_history": [
+        {
+          "speaker": "interviewer",
+          "text": "Tell me about a time you migrated a monolithic database."
+        },
+        {
+          "speaker": "candidate",
+          "text": "We used dual-write with a backfill job over two weeks."
+        }
+      ],
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-059",
+      "text": "And what happened next after you rolled back the release?",
+      "is_actionable": true,
+      "expected_detector_type": "follow_up",
+      "expected_category": "FollowUp",
+      "subtype": "follow_up",
+      "tags": [
+        "follow_up"
+      ],
+      "previous_question": "Describe a production outage you led.",
+      "previous_category": "Behavioral",
+      "conversation_history": [
+        {
+          "speaker": "interviewer",
+          "text": "Describe a production outage you led."
+        },
+        {
+          "speaker": "candidate",
+          "text": "We identified the bad config push and rolled back within ten minutes."
+        }
+      ],
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-060",
+      "text": "How about space complexity if the input doesn't fit in memory?",
+      "is_actionable": true,
+      "expected_detector_type": "follow_up",
+      "expected_category": "FollowUp",
+      "subtype": "follow_up",
+      "tags": [
+        "follow_up"
+      ],
+      "previous_question": "Write a function to sort an array of integers.",
+      "previous_category": "Coding",
+      "conversation_history": [
+        {
+          "speaker": "interviewer",
+          "text": "Write a function to sort an array of integers."
+        },
+        {
+          "speaker": "candidate",
+          "text": "I would use quicksort or timsort in O(n log n) time."
+        }
+      ],
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-061",
+      "text": "Tell me more about the sharding key you chose.",
+      "is_actionable": true,
+      "expected_detector_type": "follow_up",
+      "expected_category": "FollowUp",
+      "subtype": "follow_up",
+      "tags": [
+        "follow_up"
+      ],
+      "previous_question": "How would you design a chat storage backend?",
+      "previous_category": "SystemDesign",
+      "conversation_history": [
+        {
+          "speaker": "interviewer",
+          "text": "How would you design a chat storage backend?"
+        },
+        {
+          "speaker": "candidate",
+          "text": "We partitioned messages across Cassandra nodes."
+        }
+      ],
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-062",
+      "text": "What else did you consider before picking Redis?",
+      "is_actionable": true,
+      "expected_detector_type": "follow_up",
+      "expected_category": "FollowUp",
+      "subtype": "follow_up",
+      "tags": [
+        "follow_up"
+      ],
+      "previous_question": "Explain how you implemented session caching.",
+      "previous_category": "Technical",
+      "conversation_history": [
+        {
+          "speaker": "interviewer",
+          "text": "Explain how you implemented session caching."
+        },
+        {
+          "speaker": "candidate",
+          "text": "We stored session tokens in a Redis cluster with TTL."
+        }
+      ],
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-063",
+      "text": "Did that cause any lock contention under high concurrency?",
+      "is_actionable": true,
+      "expected_detector_type": "follow_up",
+      "expected_category": "FollowUp",
+      "subtype": "follow_up",
+      "tags": [
+        "follow_up",
+        "tier2_context"
+      ],
+      "previous_question": "How do you update inventory counts safely?",
+      "previous_category": "Technical",
+      "conversation_history": [
+        {
+          "speaker": "interviewer",
+          "text": "How do you update inventory counts safely?"
+        },
+        {
+          "speaker": "candidate",
+          "text": "We used SELECT FOR UPDATE inside a database transaction."
+        }
+      ],
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-064",
+      "text": "How did your team measure if that optimization actually worked?",
+      "is_actionable": true,
+      "expected_detector_type": "follow_up",
+      "expected_category": "FollowUp",
+      "subtype": "follow_up",
+      "tags": [
+        "follow_up",
+        "tier2_context"
+      ],
+      "previous_question": "Tell me about a performance bottleneck you fixed.",
+      "previous_category": "Technical",
+      "conversation_history": [
+        {
+          "speaker": "interviewer",
+          "text": "Tell me about a performance bottleneck you fixed."
+        },
+        {
+          "speaker": "candidate",
+          "text": "I replaced N+1 ORM queries with a batched join query."
+        }
+      ],
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-065",
+      "text": "Anything else you would change if you rebuilt it today?",
+      "is_actionable": true,
+      "expected_detector_type": "follow_up",
+      "expected_category": "FollowUp",
+      "subtype": "follow_up",
+      "tags": [
+        "follow_up"
+      ],
+      "previous_question": "Walk me through your notification microservice.",
+      "previous_category": "SystemDesign",
+      "conversation_history": [
+        {
+          "speaker": "interviewer",
+          "text": "Walk me through your notification microservice."
+        },
+        {
+          "speaker": "candidate",
+          "text": "It consumed Kafka events and dispatched webhooks with retries."
+        }
+      ],
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-066",
+      "text": "Can you elaborate on that trade-off between consistency and availability?",
+      "is_actionable": true,
+      "expected_detector_type": "follow_up",
+      "expected_category": "FollowUp",
+      "subtype": "follow_up",
+      "tags": [
+        "follow_up"
+      ],
+      "previous_question": "How does your distributed cache handle network partitions?",
+      "previous_category": "SystemDesign",
+      "conversation_history": [
+        {
+          "speaker": "interviewer",
+          "text": "How does your distributed cache handle network partitions?"
+        },
+        {
+          "speaker": "candidate",
+          "text": "We prioritized availability using local read fallbacks."
+        }
+      ],
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-067",
+      "text": "Sorry, I didn't catch that last part, could you repeat?",
+      "is_actionable": true,
+      "expected_detector_type": "clarification",
+      "expected_category": "Clarification",
+      "subtype": "clarification",
+      "tags": [
+        "clarification"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-068",
+      "text": "What do you mean by eventual consistency in this context?",
+      "is_actionable": true,
+      "expected_detector_type": "clarification",
+      "expected_category": "Clarification",
+      "subtype": "clarification",
+      "tags": [
+        "clarification"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-069",
+      "text": "Could you rephrase the question? My audio broke up.",
+      "is_actionable": true,
+      "expected_detector_type": "clarification",
+      "expected_category": "Clarification",
+      "subtype": "clarification",
+      "tags": [
+        "clarification"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-070",
+      "text": "Can you clarify whether the input array can contain negative numbers?",
+      "is_actionable": true,
+      "expected_detector_type": "clarification",
+      "expected_category": "Clarification",
+      "subtype": "clarification",
+      "tags": [
+        "clarification"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-071",
+      "text": "Pardon, I didn't hear the constraint on latency.",
+      "is_actionable": true,
+      "expected_detector_type": "clarification",
+      "expected_category": "Clarification",
+      "subtype": "clarification",
+      "tags": [
+        "clarification"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-072",
+      "text": "What was the question again? I lost you for a second.",
+      "is_actionable": true,
+      "expected_detector_type": "clarification",
+      "expected_category": "Clarification",
+      "subtype": "clarification",
+      "tags": [
+        "clarification"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-073",
+      "text": "Are you ready to get started with the technical round?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "General",
+      "subtype": "general",
+      "tags": [
+        "general"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-074",
+      "text": "Do you have any questions for me about the team or role?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "General",
+      "subtype": "general",
+      "tags": [
+        "general"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-075",
+      "text": "Can you see my shared screen clearly?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "General",
+      "subtype": "general",
+      "tags": [
+        "general"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-076",
+      "text": "Which programming language are you most comfortable coding in today?",
+      "is_actionable": true,
+      "expected_detector_type": "interview_question",
+      "expected_category": "General",
+      "subtype": "general",
+      "tags": [
+        "general"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-077",
+      "text": "Moving on to the coding portion of our interview.",
+      "is_actionable": false,
+      "expected_detector_type": "statement",
+      "expected_category": null,
+      "subtype": "statement",
+      "tags": [
+        "statement"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-078",
+      "text": "Let's spend the next twenty minutes on system design.",
+      "is_actionable": false,
+      "expected_detector_type": "statement",
+      "expected_category": null,
+      "subtype": "statement",
+      "tags": [
+        "statement"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-079",
+      "text": "We'll wrap up with five minutes for your questions at the end.",
+      "is_actionable": false,
+      "expected_detector_type": "statement",
+      "expected_category": null,
+      "subtype": "statement",
+      "tags": [
+        "statement"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-080",
+      "text": "Now let's switch gears and talk about backend architecture.",
+      "is_actionable": false,
+      "expected_detector_type": "statement",
+      "expected_category": null,
+      "subtype": "statement",
+      "tags": [
+        "statement"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-081",
+      "text": "I'll paste the problem statement into the shared editor now.",
+      "is_actionable": false,
+      "expected_detector_type": "statement",
+      "expected_category": null,
+      "subtype": "statement",
+      "tags": [
+        "statement"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-082",
+      "text": "Next, we usually look at how candidates approach testing.",
+      "is_actionable": false,
+      "expected_detector_type": "statement",
+      "expected_category": null,
+      "subtype": "statement",
+      "tags": [
+        "statement"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-083",
+      "text": "Just to clarify, there is no single right answer here.",
+      "is_actionable": false,
+      "expected_detector_type": "statement",
+      "expected_category": null,
+      "subtype": "statement",
+      "tags": [
+        "statement"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-084",
+      "text": "So basically our platform processes around fifty thousand requests per second.",
+      "is_actionable": false,
+      "expected_detector_type": "statement",
+      "expected_category": null,
+      "subtype": "statement",
+      "tags": [
+        "statement"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-085",
+      "text": "Before we dive in, I'll give you a quick overview of the team.",
+      "is_actionable": false,
+      "expected_detector_type": "statement",
+      "expected_category": null,
+      "subtype": "statement",
+      "tags": [
+        "statement"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-086",
+      "text": "Our stack is primarily Python, Go, and PostgreSQL on AWS.",
+      "is_actionable": false,
+      "expected_detector_type": "statement",
+      "expected_category": null,
+      "subtype": "statement",
+      "tags": [
+        "statement"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-087",
+      "text": "Good morning! Nice to meet you today.",
+      "is_actionable": false,
+      "expected_detector_type": "small_talk",
+      "expected_category": null,
+      "subtype": "small_talk",
+      "tags": [
+        "small_talk"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-088",
+      "text": "Thank you so much for taking the time to speak with us.",
+      "is_actionable": false,
+      "expected_detector_type": "small_talk",
+      "expected_category": null,
+      "subtype": "small_talk",
+      "tags": [
+        "small_talk"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-089",
+      "text": "How is your day going so far?",
+      "is_actionable": false,
+      "expected_detector_type": "small_talk",
+      "expected_category": null,
+      "subtype": "small_talk",
+      "tags": [
+        "small_talk"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-090",
+      "text": "Nice weather we're having this week, isn't it?",
+      "is_actionable": false,
+      "expected_detector_type": "small_talk",
+      "expected_category": null,
+      "subtype": "small_talk",
+      "tags": [
+        "small_talk"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-091",
+      "text": "Did you find the office building okay?",
+      "is_actionable": false,
+      "expected_detector_type": "small_talk",
+      "expected_category": null,
+      "subtype": "small_talk",
+      "tags": [
+        "small_talk"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-092",
+      "text": "Hello, pleased to meet you, I'm Priya from the platform team.",
+      "is_actionable": false,
+      "expected_detector_type": "small_talk",
+      "expected_category": null,
+      "subtype": "small_talk",
+      "tags": [
+        "small_talk",
+        "indian_english"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-093",
+      "text": "Hope your commute wasn't too bad this morning.",
+      "is_actionable": false,
+      "expected_detector_type": "small_talk",
+      "expected_category": null,
+      "subtype": "small_talk",
+      "tags": [
+        "small_talk"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-094",
+      "text": "Hey there, thanks for joining on time.",
+      "is_actionable": false,
+      "expected_detector_type": "small_talk",
+      "expected_category": null,
+      "subtype": "small_talk",
+      "tags": [
+        "small_talk"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-095",
+      "text": "Okay, got it.",
+      "is_actionable": false,
+      "expected_detector_type": "acknowledgment",
+      "expected_category": null,
+      "subtype": "backchannel",
+      "tags": [
+        "acknowledgment"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-096",
+      "text": "Makes sense.",
+      "is_actionable": false,
+      "expected_detector_type": "acknowledgment",
+      "expected_category": null,
+      "subtype": "backchannel",
+      "tags": [
+        "acknowledgment"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-097",
+      "text": "I see, understood.",
+      "is_actionable": false,
+      "expected_detector_type": "acknowledgment",
+      "expected_category": null,
+      "subtype": "backchannel",
+      "tags": [
+        "acknowledgment"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-098",
+      "text": "Great, that's very helpful.",
+      "is_actionable": false,
+      "expected_detector_type": "acknowledgment",
+      "expected_category": null,
+      "subtype": "backchannel",
+      "tags": [
+        "acknowledgment"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-099",
+      "text": "Fair enough, noted.",
+      "is_actionable": false,
+      "expected_detector_type": "acknowledgment",
+      "expected_category": null,
+      "subtype": "backchannel",
+      "tags": [
+        "acknowledgment"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-100",
+      "text": "Right, yeah, sure.",
+      "is_actionable": false,
+      "expected_detector_type": "acknowledgment",
+      "expected_category": null,
+      "subtype": "backchannel",
+      "tags": [
+        "acknowledgment"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-101",
+      "text": "Perfect, thank you.",
+      "is_actionable": false,
+      "expected_detector_type": "acknowledgment",
+      "expected_category": null,
+      "subtype": "backchannel",
+      "tags": [
+        "acknowledgment"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-102",
+      "text": "Uh huh, I follow.",
+      "is_actionable": false,
+      "expected_detector_type": "acknowledgment",
+      "expected_category": null,
+      "subtype": "backchannel",
+      "tags": [
+        "acknowledgment"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-103",
+      "text": "Tell me about...",
+      "is_actionable": false,
+      "expected_detector_type": "incomplete",
+      "expected_category": null,
+      "subtype": "incomplete_fragment",
+      "tags": [
+        "incomplete"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-104",
+      "text": "So when you were working on the micro-",
+      "is_actionable": false,
+      "expected_detector_type": "incomplete",
+      "expected_category": null,
+      "subtype": "incomplete_fragment",
+      "tags": [
+        "incomplete",
+        "stt_cutoff"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-105",
+      "text": "How do you handle",
+      "is_actionable": false,
+      "expected_detector_type": "incomplete",
+      "expected_category": null,
+      "subtype": "incomplete_fragment",
+      "tags": [
+        "incomplete"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-106",
+      "text": "Can you explain why and",
+      "is_actionable": false,
+      "expected_detector_type": "incomplete",
+      "expected_category": null,
+      "subtype": "incomplete_fragment",
+      "tags": [
+        "incomplete"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-107",
+      "text": "Let me think",
+      "is_actionable": false,
+      "expected_detector_type": "incomplete",
+      "expected_category": null,
+      "subtype": "incomplete_fragment",
+      "tags": [
+        "incomplete",
+        "nonterminal"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-108",
+      "text": "What I mean is",
+      "is_actionable": false,
+      "expected_detector_type": "incomplete",
+      "expected_category": null,
+      "subtype": "incomplete_fragment",
+      "tags": [
+        "incomplete",
+        "nonterminal"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": null,
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-109",
+      "text": "Tell me about a time you i mean let me rephrase",
+      "is_actionable": false,
+      "expected_detector_type": "incomplete",
+      "expected_category": null,
+      "subtype": "incomplete_fragment",
+      "tags": [
+        "incomplete",
+        "stt_correction"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": [
+        {
+          "speaker": "Interviewer",
+          "timestamp": 1.0,
+          "text": "Tell me about a time you",
+          "is_final": true
+        },
+        {
+          "speaker": "Interviewer",
+          "timestamp": 1.4,
+          "text": "i mean let me rephrase",
+          "is_final": true
+        }
+      ],
+      "expected_accumulated_text": null
+    },
+    {
+      "id": "dev-110",
+      "text": "So if you had to scale the",
+      "is_actionable": false,
+      "expected_detector_type": "incomplete",
+      "expected_category": null,
+      "subtype": "incomplete_fragment",
+      "tags": [
+        "incomplete",
+        "stt_repetition"
+      ],
+      "previous_question": null,
+      "previous_category": null,
+      "conversation_history": null,
+      "accumulator_segments": [
+        {
+          "speaker": "Interviewer",
+          "timestamp": 1.0,
+          "text": "So if you had",
+          "is_final": true
+        },
+        {
+          "speaker": "Interviewer",
+          "timestamp": 1.2,
+          "text": "so if you had",
+          "is_final": true
+        },
+        {
+          "speaker": "Interviewer",
+          "timestamp": 1.5,
+          "text": "to scale the",
+          "is_final": true
+        }
+      ],
+      "expected_accumulated_text": null
+    }
+  ]
+}

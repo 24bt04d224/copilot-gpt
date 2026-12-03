@@ -30,18 +30,32 @@ from app.classification import (
     "question,expected_category",
     [
         ("Tell me about a time you resolved a conflict with a teammate.", QuestionCategory.BEHAVIORAL),
+        ("Describe a conflict you had with a teammate and how you resolved it.", QuestionCategory.BEHAVIORAL),
         ("What would you do if a production deployment failed on Friday?", QuestionCategory.BEHAVIORAL),
         ("Write a function to reverse a linked list and state its time complexity.", QuestionCategory.CODING),
+        ("Write a function to reverse a string.", QuestionCategory.CODING),
+        ("Implement binary search.", QuestionCategory.CODING),
         ("Can you implement a binary tree level-order traversal?", QuestionCategory.CODING),
         ("How would you design a distributed rate limiter?", QuestionCategory.SYSTEM_DESIGN),
+        ("Describe your project architecture.", QuestionCategory.SYSTEM_DESIGN),
+        ("What about scalability?", QuestionCategory.SYSTEM_DESIGN),
         ("Let's do a system design for a real-time chat service.", QuestionCategory.SYSTEM_DESIGN),
         ("What is the difference between a process and a thread?", QuestionCategory.TECHNICAL),
         ("Explain how TCP congestion control works.", QuestionCategory.TECHNICAL),
+        ("Explain dependency injection.", QuestionCategory.TECHNICAL),
+        ("Compare SQL and NoSQL.", QuestionCategory.TECHNICAL),
+        ("Differentiate TCP and UDP.", QuestionCategory.TECHNICAL),
         ("Tell me about yourself and walk me through your background.", QuestionCategory.HR),
+        ("Why do you want to join our engineering team?", QuestionCategory.HR),
         ("What are your salary expectations and notice period?", QuestionCategory.HR),
         ("What about the caching layer you mentioned earlier?", QuestionCategory.FOLLOW_UP),
         ("Could you elaborate on that trade-off?", QuestionCategory.FOLLOW_UP),
+        ("Elaborate on that.", QuestionCategory.FOLLOW_UP),
+        ("Give me an example.", QuestionCategory.FOLLOW_UP),
+        ("Why did you choose MongoDB?", QuestionCategory.FOLLOW_UP),
+        ("How would you improve it?", QuestionCategory.FOLLOW_UP),
         ("Sorry, I didn't catch that, could you repeat the question?", QuestionCategory.CLARIFICATION),
+        ("Could you repeat that?", QuestionCategory.CLARIFICATION),
         ("What do you mean by eventual consistency here?", QuestionCategory.CLARIFICATION),
         ("Are you ready to get started?", QuestionCategory.GENERAL),
     ],
@@ -62,6 +76,36 @@ def test_classifier_empty_and_none() -> None:
     assert fallback.confidence == QuestionClassifier.DEFAULT_CONFIDENCE
 
 
+def test_classifier_context_aware_refinement() -> None:
+    # Standalone short/pronoun question without context -> General
+    assert QuestionClassifier.classify("How does that work?").category == QuestionCategory.TECHNICAL
+    assert QuestionClassifier.classify("Why not?").category == QuestionCategory.GENERAL
+
+    # With previous_category -> FollowUp
+    res = QuestionClassifier.classify("Why not?", previous_category=QuestionCategory.TECHNICAL)
+    assert res.category == QuestionCategory.FOLLOW_UP
+
+    res2 = QuestionClassifier.classify("How does that work?", previous_category="SystemDesign")
+    assert res2.category == QuestionCategory.FOLLOW_UP
+
+    # With conversation_history -> SystemDesign handling vs Behavioral
+    sd_history = [
+        {"speaker": "interviewer", "text": "How would you design a URL shortener?"},
+        {"speaker": "candidate", "text": "I would use a hash service with Redis caching."},
+    ]
+    res3 = QuestionClassifier.classify(
+        "How would you handle a 10x traffic spike?",
+        conversation_history=sd_history,
+    )
+    assert res3.category == QuestionCategory.SYSTEM_DESIGN
+
+    res4 = QuestionClassifier.classify(
+        "Any trade-offs?",
+        conversation_history=sd_history,
+    )
+    assert res4.category == QuestionCategory.FOLLOW_UP
+
+
 # ---------------------------------------------------------------------------
 # QuestionDetector: direct, implicit, follow-up, incomplete, small talk
 # ---------------------------------------------------------------------------
@@ -78,11 +122,70 @@ def test_detector_direct_and_implicit_questions() -> None:
         "Walk me through your deployment pipeline.",
         "Design a URL shortener service.",
         "Write a function to detect cycles in a graph.",
+        "Explain overfitting in machine learning.",
+        "Explain dependency injection",
+        "Define polymorphism",
+        "Compare SQL and NoSQL",
+        "Differentiate TCP and UDP",
+        "Discuss trade-offs of microservices",
+        "Implement binary search",
+        "Write a function to reverse a string",
+        "Give me an example of polymorphism",
+        "How would you design a cache",
     ):
         actionable, conf, kind = detector.is_actionable_question(text)
         assert actionable is True, f"Expected actionable for: {text}"
         assert conf >= 0.80
         assert kind == "interview_question"
+
+
+def test_detector_stt_variants_indian_english_and_multi_question() -> None:
+    detector = QuestionDetector()
+
+    actionable_cases = [
+        # Missing/incorrect STT punctuation and capitalization variations
+        ("explain overfitting in machine learning", "interview_question"),
+        ("EXPLAIN JWT AND K8S", "interview_question"),
+        ("What is REST API?.", "interview_question"),
+        ("Compare sql and nosql.?", "interview_question"),
+        ("Define ML??", "interview_question"),
+        # Indian English phrasing
+        ("Kindly explain dependency injection.", "interview_question"),
+        ("Please tell me about your recent project.", "interview_question"),
+        ("What all technologies have you worked on?", "interview_question"),
+        ("How do you go about debugging a memory leak?", "interview_question"),
+        ("Could you please briefly explain CAP theorem", "interview_question"),
+        # Follow-up prompts
+        ("Elaborate on that", "follow_up"),
+        ("What about scalability?", "follow_up"),
+        ("Why did you choose MongoDB?", "follow_up"),
+        ("How would you improve it?", "follow_up"),
+        # Multiple questions / preamble + question
+        ("Good morning! Explain overfitting in machine learning.", "interview_question"),
+        ("Okay, got it. Also, how does TCP differ from UDP?", "interview_question"),
+        ("Explain REST. Also, how would you version an API?", "interview_question"),
+    ]
+    for text, expected_kind in actionable_cases:
+        actionable, conf, kind = detector.is_actionable_question(text)
+        assert actionable is True, f"Expected actionable for: {text}"
+        assert conf >= 0.80
+        assert kind == expected_kind
+
+
+def test_detector_ordinary_statements_not_false_positive() -> None:
+    detector = QuestionDetector()
+
+    for text in (
+        "I went to the store.",
+        "We use MongoDB in production.",
+        "Our backend runs on K8s and FastAPI.",
+        "I can explain that later.",
+        "We should compare both options tomorrow.",
+        "Let's implement a quick check later.",
+    ):
+        actionable, _, kind = detector.is_actionable_question(text)
+        assert actionable is False, f"False positive on statement: {text}"
+        assert kind == "statement"
 
 
 def test_detector_incomplete_sentences_gated() -> None:
@@ -95,6 +198,11 @@ def test_detector_incomplete_sentences_gated() -> None:
         "Tell me about",
         "Can you explain why and",
         "Let me think",
+        "Explain",
+        "Compare",
+        "Differentiate",
+        "Elaborate on",
+        "How would you",
     ):
         actionable, conf, kind = detector.is_actionable_question(fragment)
         assert actionable is False, f"Expected non-actionable incomplete for: {fragment}"
@@ -154,14 +262,21 @@ def test_detector_latency_under_2ms() -> None:
         "Okay, makes sense.",
         "And then we can...",
         "Design a distributed cache.",
+        "Explain overfitting in machine learning.",
+        "Kindly explain REST vs GraphQL and how JWT works.",
+        "We use MongoDB in production.",
     ]
-    start = time.perf_counter()
+    latencies_ms = []
     iterations = 1000
     for i in range(iterations):
+        t0 = time.perf_counter()
         detector.is_actionable_question(samples[i % len(samples)])
-    elapsed_ms = (time.perf_counter() - start) * 1000.0
-    avg_ms = elapsed_ms / iterations
+        latencies_ms.append((time.perf_counter() - t0) * 1000.0)
+    latencies_ms.sort()
+    p95_ms = latencies_ms[int(0.95 * iterations)]
+    avg_ms = sum(latencies_ms) / iterations
     assert avg_ms < 2.0, f"Average latency {avg_ms:.3f} ms exceeded 2.0 ms"
+    assert p95_ms < 2.0, f"p95 latency {p95_ms:.3f} ms exceeded 2.0 ms"
 
 
 # ---------------------------------------------------------------------------
@@ -204,6 +319,28 @@ def test_accumulator_deduplicates_repeated_and_overlapping_fragments() -> None:
     done = acc.add_segment("you design a rate limiter?", "Interviewer", 1.8)
     assert done is not None
     assert done.text == "How would you design a rate limiter?"
+
+    # Partial transcript correction (replaces corrected last word)
+    assert acc.add_segment("Explain over fitting", "Interviewer", 2.0, is_final=False) is None
+    done2 = acc.add_segment("Explain overfitting in machine learning.", "Interviewer", 2.3)
+    assert done2 is not None
+    assert done2.text == "Explain overfitting in machine learning."
+
+
+def test_accumulator_imperative_prompts_without_question_mark() -> None:
+    acc = UtteranceAccumulator()
+
+    out1 = acc.add_segment("Compare SQL and NoSQL.", "Interviewer", 1.0)
+    assert out1 is not None
+    assert out1.completion_reason == CompletionReason.PUNCTUATION.value
+
+    out2 = acc.add_segment("Explain overfitting in machine learning", "Interviewer", 2.0)
+    assert out2 is not None
+    assert out2.completion_reason == CompletionReason.SYNTAX.value
+
+    out3 = acc.add_segment("Implement binary search.", "Interviewer", 3.0)
+    assert out3 is not None
+    assert out3.completion_reason == CompletionReason.PUNCTUATION.value
 
 
 def test_accumulator_speaker_change_and_bounded_buffer() -> None:

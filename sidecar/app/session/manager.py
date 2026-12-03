@@ -111,7 +111,7 @@ class SessionManager:
 
         self._session_id: Optional[str] = None
         self._config: SessionConfig = SessionConfig()
-        self._router: Optional[FallbackRouter] = None
+        self._routers: Dict[str, FallbackRouter] = {}
 
         self._audio_enabled: bool = False
         self._consent_granted: bool = False
@@ -126,7 +126,7 @@ class SessionManager:
         self._recent_questions: Deque[str] = deque(maxlen=32)
 
         self._subscribers: Set[asyncio.Queue[dict]] = set()
-        self._event_pump_task: Optional[asyncio.Task] = None
+        self._event_pump_tasks: Dict[str, asyncio.Task] = {}
         self._limit_watch_task: Optional[asyncio.Task] = None
 
     @property
@@ -141,15 +141,44 @@ class SessionManager:
     def audio_enabled(self) -> bool:
         return self._audio_enabled
 
-    def set_credentials(self, credentials: Dict[str, str]) -> List[str]:
-        """Store provider API keys in memory only; return configured provider names."""
-        for provider, key in credentials.items():
-            if not isinstance(provider, str) or not isinstance(key, str):
-                continue
-            name = provider.strip().lower()
-            cleaned = key.strip()
-            if name and cleaned:
-                self._credentials[name] = cleaned
+    def set_credentials(
+        self, credentials: Dict[str, str], *, replace: bool = True
+    ) -> List[str]:
+        """
+        Store provider API keys in memory only; return configured provider names.
+
+        When `replace=True` (default for full Credential Manager sync), any omitted
+        or empty provider keys are removed from memory.
+        """
+        if replace:
+            updated: Dict[str, str] = {}
+            for provider, key in credentials.items():
+                if not isinstance(provider, str) or not isinstance(key, str):
+                    continue
+                name = provider.strip().lower()
+                cleaned = key.strip()
+                if name and cleaned:
+                    updated[name] = cleaned
+            self._credentials = updated
+        else:
+            for provider, key in credentials.items():
+                if not isinstance(provider, str) or not isinstance(key, str):
+                    continue
+                name = provider.strip().lower()
+                if not name:
+                    continue
+                cleaned = key.strip()
+                if cleaned:
+                    self._credentials[name] = cleaned
+                else:
+                    self._credentials.pop(name, None)
+        return sorted(self._credentials.keys())
+
+    def remove_credential(self, provider: str) -> List[str]:
+        """Remove a single provider key from in-memory credentials."""
+        name = provider.strip().lower()
+        if name:
+            self._credentials.pop(name, None)
         return sorted(self._credentials.keys())
 
     def clear_credentials(self) -> None:
@@ -199,9 +228,29 @@ class SessionManager:
         return round(max(0.0, end - self._started_monotonic), 3)
 
     def estimated_cost_usd(self) -> float:
-        if self._router is None:
+        if not self._routers:
             return 0.0
-        return self._router.get_usage().estimated_cost_usd
+        return round(
+            sum(r.get_usage().estimated_cost_usd for r in self._routers.values()),
+            6,
+        )
+
+    @staticmethod
+    def _resolve_active_sources(audio_source: str) -> List[str]:
+        normalized = (audio_source or "").strip().lower()
+        if normalized == "both":
+            # Keep mic and system audio on completely separate STT streams.
+            return ["system", "mic"]
+        return [audio_source or "system_loopback"]
+
+    @staticmethod
+    def _normalize_stream_key(audio_source: str) -> str:
+        lower = (audio_source or "").strip().lower()
+        if lower in ("mic", "mic_only", "candidate", "user"):
+            return "mic"
+        if lower in ("system", "system_only", "system_loopback", "interviewer"):
+            return "system"
+        return lower
 
     async def start_session(self, config: Optional[SessionConfig] = None) -> dict:
         """Start a new STT session, enforcing single-session and consent guardrails."""
@@ -232,27 +281,34 @@ class SessionManager:
 
             self._transition(SessionState.STARTING)
 
-            router = FallbackRouter(
-                session_id=self._session_id,
-                audio_source=cfg.audio_source,
-                api_keys=dict(self._credentials),
-                fallback_authorized=cfg.fallback_authorized,
-                provider_factories=self._provider_factories,
-            )
-            self._router = router
+            active_sources = self._resolve_active_sources(cfg.audio_source)
+            self._routers = {
+                source: FallbackRouter(
+                    session_id=self._session_id,
+                    audio_source=source,
+                    api_keys=dict(self._credentials),
+                    fallback_authorized=cfg.fallback_authorized,
+                    provider_factories=self._provider_factories,
+                )
+                for source in active_sources
+            }
 
+            started_providers: Dict[str, str] = {}
             try:
-                active_provider = await router.start()
+                for source, router in self._routers.items():
+                    started_providers[source] = await router.start()
             except Exception as exc:
                 self._last_error = str(exc)
                 self._audio_enabled = False
-                await router.close()
+                for router in self._routers.values():
+                    await router.close()
                 self._transition(SessionState.ERROR)
+                first_source = active_sources[0]
                 self._emit_event(
                     NormalizedSTTEvent(
                         session_id=self._session_id,
-                        audio_source=cfg.audio_source,
-                        provider=router.primary_provider,
+                        audio_source=first_source,
+                        provider=self._routers[first_source].primary_provider,
                         event_type=STTEventType.PROVIDER_ERROR,
                         error_code=type(exc).__name__,
                     )
@@ -263,16 +319,20 @@ class SessionManager:
             self._audio_enabled = True
             self._transition(SessionState.LISTENING)
 
-            self._emit_event(
-                NormalizedSTTEvent(
-                    session_id=self._session_id,
-                    audio_source=cfg.audio_source,
-                    provider=active_provider,
-                    event_type=STTEventType.SESSION_STARTED,
+            for source, active_provider in started_providers.items():
+                self._emit_event(
+                    NormalizedSTTEvent(
+                        session_id=self._session_id,
+                        audio_source=source,
+                        provider=active_provider,
+                        event_type=STTEventType.SESSION_STARTED,
+                    )
                 )
-            )
 
-            self._event_pump_task = asyncio.create_task(self._run_event_pump())
+            self._event_pump_tasks = {
+                source: asyncio.create_task(self._run_event_pump(source, router))
+                for source, router in self._routers.items()
+            }
             self._limit_watch_task = asyncio.create_task(self._watch_limits())
             return self.get_status()
 
@@ -292,8 +352,8 @@ class SessionManager:
                 return self.get_status()
 
             if self._state == SessionState.ERROR:
-                if self._router is not None:
-                    await self._router.close()
+                for router in self._routers.values():
+                    await router.close()
                 return self.get_status()
 
             self._stop_reason = reason
@@ -305,7 +365,8 @@ class SessionManager:
                 self._transition(SessionState.STOPPING)
 
             current_task = asyncio.current_task()
-            for task in (self._limit_watch_task, self._event_pump_task):
+            tasks_to_cancel = [self._limit_watch_task, *self._event_pump_tasks.values()]
+            for task in tasks_to_cancel:
                 if task is not None and task is not current_task and not task.done():
                     task.cancel()
                     try:
@@ -313,15 +374,16 @@ class SessionManager:
                     except asyncio.CancelledError:
                         pass
             self._limit_watch_task = None
-            self._event_pump_task = None
+            self._event_pump_tasks = {}
 
+            first_router = next(iter(self._routers.values()), None)
             provider_name = (
-                self._router.active_provider_name
-                if self._router is not None and self._router.active_provider_name
+                first_router.active_provider_name
+                if first_router is not None and first_router.active_provider_name
                 else "deepgram"
             )
-            if self._router is not None:
-                await self._router.close()
+            for router in self._routers.values():
+                await router.close()
 
             if self._started_monotonic is not None and self._stopped_monotonic is None:
                 self._stopped_monotonic = time.monotonic()
@@ -344,20 +406,49 @@ class SessionManager:
         """Immediately revoke user consent and halt audio & session."""
         return await self.stop_session(reason="consent_revoked", revoke_consent=True)
 
-    async def send_audio(self, pcm_int16_bytes: bytes) -> bool:
-        """Send PCM audio if session is listening and within usage limits."""
+    async def send_audio(
+        self, pcm_int16_bytes: bytes, audio_source: Optional[str] = None
+    ) -> bool:
+        """
+        Send PCM audio if session is listening and within usage limits.
+
+        In `"both"` mode, `audio_source` (`"mic"` or `"system"`) is required so
+        microphone and system audio are routed to their own dedicated STT
+        streams and are never interleaved into a single mono stream.
+        """
         if (
             not self._audio_enabled
             or not self._consent_granted
             or self._state != SessionState.LISTENING
-            or self._router is None
+            or not self._routers
         ):
             return False
+
+        if len(self._routers) > 1:
+            if not audio_source:
+                raise ValueError(
+                    "audio_source ('mic' or 'system') is required when audio_source='both'"
+                )
+            key = self._normalize_stream_key(audio_source)
+            target_router = self._routers.get(key)
+            if target_router is None:
+                raise ValueError(
+                    f"Unknown audio_source '{audio_source}' for active streams {list(self._routers.keys())}"
+                )
+        else:
+            only_source, target_router = next(iter(self._routers.items()))
+            if audio_source is not None:
+                req_key = self._normalize_stream_key(audio_source)
+                only_key = self._normalize_stream_key(only_source)
+                if req_key != only_key:
+                    raise ValueError(
+                        f"Audio source '{audio_source}' does not match active stream '{only_source}'"
+                    )
 
         if await self._enforce_usage_limits():
             return False
 
-        await self._router.send_audio(pcm_int16_bytes)
+        await target_router.send_audio(pcm_int16_bytes)
         return True
 
     async def _enforce_usage_limits(self) -> bool:
@@ -392,12 +483,11 @@ class SessionManager:
         except asyncio.CancelledError:
             return
 
-    async def _run_event_pump(self) -> None:
-        """Consume events from active STT provider and handle disconnects/fallbacks."""
+    async def _run_event_pump(self, source: str, router: FallbackRouter) -> None:
+        """Consume events from a dedicated STT stream and handle disconnects/fallbacks."""
         try:
             while self._state in (SessionState.LISTENING, SessionState.RECONNECTING):
-                router = self._router
-                if router is None or router.active_provider is None:
+                if router.active_provider is None:
                     return
                 provider = router.active_provider
                 failed_code: Optional[str] = None
@@ -439,7 +529,7 @@ class SessionManager:
                 self._emit_event(
                     NormalizedSTTEvent(
                         session_id=self._session_id or "",
-                        audio_source=self._config.audio_source,
+                        audio_source=source,
                         provider=provider.name,
                         event_type=STTEventType.PROVIDER_RECONNECTING,
                         error_code=failed_code,
@@ -459,11 +549,14 @@ class SessionManager:
                 self._last_error = f"STT provider failed ({failed_code}); offline_stt_available=False"
                 if self._started_monotonic is not None and self._stopped_monotonic is None:
                     self._stopped_monotonic = time.monotonic()
-                self._transition(SessionState.ERROR)
+                for r in self._routers.values():
+                    await r.close()
+                if self._state != SessionState.ERROR:
+                    self._transition(SessionState.ERROR)
                 self._emit_event(
                     NormalizedSTTEvent(
                         session_id=self._session_id or "",
-                        audio_source=self._config.audio_source,
+                        audio_source=source,
                         provider=provider.name,
                         event_type=STTEventType.PROVIDER_ERROR,
                         error_code="fallback_exhausted",
@@ -473,13 +566,26 @@ class SessionManager:
         except asyncio.CancelledError:
             return
 
+    def _router_for_event(self, event: NormalizedSTTEvent) -> Optional[FallbackRouter]:
+        if not self._routers:
+            return None
+        if event.audio_source in self._routers:
+            return self._routers[event.audio_source]
+        norm = self._normalize_stream_key(event.audio_source)
+        if norm in self._routers:
+            return self._routers[norm]
+        if len(self._routers) == 1:
+            return next(iter(self._routers.values()))
+        return None
+
     async def process_stt_event(self, event: NormalizedSTTEvent) -> List[NormalizedSTTEvent]:
         """
         Filter duplicate transcripts, emit normalized STT events, and run
         UtteranceAccumulator -> QuestionDetector -> QuestionClassifier.
         """
-        if self._router is not None:
-            filtered = self._router.filter_event(event)
+        router = self._router_for_event(event)
+        if router is not None:
+            filtered = router.filter_event(event)
             if filtered is None:
                 return []
             event = filtered
@@ -575,24 +681,33 @@ class SessionManager:
 
     def get_status(self) -> dict:
         """Return safe session status (never exposes API keys)."""
+        default_router_status = {
+            "active_provider": None,
+            "provider_status": "disconnected",
+            "fallback_authorized": self._config.fallback_authorized,
+            "fallback_triggered": False,
+            "fallback_reason": None,
+            "backup_configured": "assemblyai" in self._credentials,
+            "offline_stt_available": False,
+            "attempted_providers": [],
+        }
+        routers_status = {
+            source: router.get_status() for source, router in self._routers.items()
+        }
+        primary_router = (
+            self._routers.get("system")
+            or next(iter(self._routers.values()), None)
+        )
         router_status = (
-            self._router.get_status()
-            if self._router is not None
-            else {
-                "active_provider": None,
-                "provider_status": "disconnected",
-                "fallback_authorized": self._config.fallback_authorized,
-                "fallback_triggered": False,
-                "fallback_reason": None,
-                "backup_configured": "assemblyai" in self._credentials,
-                "offline_stt_available": False,
-                "attempted_providers": [],
-            }
+            primary_router.get_status()
+            if primary_router is not None
+            else default_router_status
         )
         return {
             "session_id": self._session_id,
             "state": self._state.value,
             "audio_source": self._config.audio_source,
+            "active_streams": list(self._routers.keys()),
             "audio_enabled": self._audio_enabled,
             "consent_granted": self._consent_granted,
             "duration_s": self.elapsed_duration_s(),
@@ -603,6 +718,7 @@ class SessionManager:
             },
             "configured_providers": sorted(self._credentials.keys()),
             "router": router_status,
+            "routers": routers_status,
             "context_turn_count": len(self._context_history),
             "recent_question_count": len(self._recent_questions),
             "stop_reason": self._stop_reason,

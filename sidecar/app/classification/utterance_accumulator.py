@@ -146,11 +146,11 @@ class UtteranceAccumulator:
             re.compile(r"\w+-$"),
             re.compile(r"\s[a-zA-Z]$"),
             re.compile(
-                r"\b(?:and|but|or|so|because|since|although|if|when|while|that|which|where|who|what|how|why|with|about|for|to|from|by|in|at|on|of)\s*$",
+                r"\b(?:and|but|or|so|because|since|although|if|when|while|that|which|where|who|what|how|why|with|about|for|to|from|by|in|at|on|of|between|among|into|onto|upon|the|an)\s*$",
                 re.IGNORECASE,
             ),
             re.compile(
-                r"\b(?:when you were at|if you had|regarding|tell\s+me\s+about)\s*$",
+                r"\b(?:when you were at|if you had|regarding|tell\s+me\s+about|elaborate\s+on|walk\s+me\s+through|give\s+me|what\s+about|how\s+about|(?:a\s+time|situation\s+where)\s+you)\s*$",
                 re.IGNORECASE,
             ),
             re.compile(
@@ -158,7 +158,7 @@ class UtteranceAccumulator:
                 re.IGNORECASE,
             ),
             re.compile(
-                r"\b(?:handle|describe|explain|design|architect|implement|build|create|solve|approach)\s*$",
+                r"\b(?:handle|describe|explain|design|architect|implement|build|create|solve|approach|define|compare|differentiate|discuss|elaborate|list|name|state)\s*$",
                 re.IGNORECASE,
             ),
         ]
@@ -167,17 +167,23 @@ class UtteranceAccumulator:
             re.compile(r"^what\s+i\s+mean\s+is\b", re.IGNORECASE),
             re.compile(r"^(?:well|i\s+mean|you\s+know|okay\s+so),?\s*$", re.IGNORECASE),
         ]
+        _prefix = r"(?:(?:so|okay|ok|and|also|now|alright|well|please|kindly)[,\s]+)*"
+        _polite = r"(?:(?:please|kindly|briefly|just)\s+)*"
         self._complete_syntax_patterns: List[Pattern[str]] = [
             re.compile(
-                r"^(?:(?:so|okay|ok|and|now|alright|well)[,\s]+)?tell\s+me\s+about\s+(?:yourself|your|a\s+time)\b",
+                rf"^{_prefix}tell\s+me\s+about\s+(?:yourself|your|a\s+time)\b",
                 re.IGNORECASE,
             ),
             re.compile(
-                r"^(?:tell\s+me\s+about|describe|explain|walk\s+me\s+through)\s+.{10,}$",
+                rf"^{_prefix}(?:tell\s+me\s+about|describe|explain|define|compare|differentiate|discuss|implement|elaborate\s+on|walk\s+me\s+through)\s+.{{10,}}$",
                 re.IGNORECASE,
             ),
             re.compile(
-                r"^(?:can|could|would)\s+you\s+(?:tell|describe|explain|share|give)\s+.{10,}$",
+                rf"^{_prefix}write\s+(?:a\s+function|code|an?\s+algorithm|a\s+method|a\s+query)\s+.{{5,}}$",
+                re.IGNORECASE,
+            ),
+            re.compile(
+                rf"^(?:can|could|would)\s+you\s+{_polite}(?:tell|describe|explain|define|compare|differentiate|discuss|implement|share|give)\s+.{{10,}}$",
                 re.IGNORECASE,
             ),
         ]
@@ -185,11 +191,21 @@ class UtteranceAccumulator:
             "tell me",
             "describe",
             "explain",
+            "define",
+            "compare",
+            "differentiate",
+            "discuss",
+            "implement",
+            "write",
+            "design",
+            "architect",
+            "elaborate",
             "walk me through",
             "give me",
             "share",
             "outline",
-            "discuss",
+            "kindly",
+            "please",
         )
 
     def add_segment(
@@ -375,8 +391,18 @@ class UtteranceAccumulator:
         if norm_new and norm_buf.endswith(norm_new):
             return False
 
-        # 3. Progressive expansion: new segment starts with the last segment
+        # 3. Progressive expansion or partial transcript correction
         if norm_last and norm_new.startswith(norm_last) and len(new_text) > len(last_seg):
+            buffer.replace_last(new_text, timestamp)
+            return True
+
+        norm_last_compact = norm_last.replace(" ", "")
+        norm_new_compact = norm_new.replace(" ", "")
+        if (
+            len(norm_last_compact) >= 8
+            and norm_new_compact.startswith(norm_last_compact)
+            and len(new_text) > len(last_seg)
+        ):
             buffer.replace_last(new_text, timestamp)
             return True
 

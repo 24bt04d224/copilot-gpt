@@ -61,14 +61,14 @@ class QuestionDetector:
             (re.compile(r"\s[a-zA-Z]$"), "word_cutoff"),
             (
                 re.compile(
-                    r"\b(?:and|but|or|so|because|since|although|if|when|while|that|which|where|who|what|how|why|with|about|for|to|from|by|in|at|on|of)\s*$",
+                    r"\b(?:and|but|or|so|because|since|although|if|when|while|which|where|who|what|how|why|with|about|for|to|from|by|in|at|on|of|between|among|into|onto|upon|the|an)\s*$",
                     re.IGNORECASE,
                 ),
                 "trailing_conjunction_or_preposition",
             ),
             (
                 re.compile(
-                    r"\b(?:when you were at|if you had|regarding|tell\s+me\s+about)\s*$",
+                    r"\b(?:when you were at|if you had|regarding|tell\s+me\s+about|elaborate\s+on|walk\s+me\s+through|give\s+me|what\s+about|how\s+about|(?:a\s+time|situation\s+where)\s+you)\s*$",
                     re.IGNORECASE,
                 ),
                 "open_clause",
@@ -82,10 +82,17 @@ class QuestionDetector:
             ),
             (
                 re.compile(
-                    r"\b(?:handle|describe|explain|design|architect|implement|build|create|solve|approach)\s*$",
+                    r"\b(?:handle|describe|explain|design|architect|implement|build|create|solve|approach|define|compare|differentiate|discuss|elaborate|list|name|state)\s*$",
                     re.IGNORECASE,
                 ),
                 "dangling_transitive_verb",
+            ),
+            (
+                re.compile(
+                    r"^(?:what|how|why|when|where|who)\s+(?:is|are|was|were|do|did|would|could|can|should)\s*(?:you|we|they|it|this|that)?\s*$",
+                    re.IGNORECASE,
+                ),
+                "incomplete_wh_clause",
             ),
         ]
 
@@ -103,6 +110,13 @@ class QuestionDetector:
             (
                 re.compile(
                     r"^(?:how|hope)\s+(?:are|was|is)\s+(?:you|your|the)\s*(?:commute|trip|day|doing|weather)?\b",
+                    re.IGNORECASE,
+                ),
+                0.85,
+            ),
+            (
+                re.compile(
+                    r"^hope\s+your\s+(?:commute|trip|day|week|weekend|morning|afternoon|evening)\b",
                     re.IGNORECASE,
                 ),
                 0.85,
@@ -157,7 +171,8 @@ class QuestionDetector:
                 ),
                 0.90,
             ),
-            (re.compile(r"^(?:can|could)\s+you\s+elaborate\b", re.IGNORECASE), 0.90),
+            (re.compile(r"^(?:can|could|would)\s+you\s+(?:please\s+|kindly\s+)?elaborate\b", re.IGNORECASE), 0.90),
+            (re.compile(r"^elaborate\s+on\s+\S+", re.IGNORECASE), 0.90),
             (re.compile(r"^tell\s+me\s+more\b", re.IGNORECASE), 0.90),
             (re.compile(r"^what\s+else\b", re.IGNORECASE), 0.85),
             (re.compile(r"^anything\s+else\b", re.IGNORECASE), 0.80),
@@ -165,50 +180,65 @@ class QuestionDetector:
             (re.compile(r"^and\s+then\s*\??$", re.IGNORECASE), 0.85),
             (re.compile(r"^what\s+happened\s+next\b", re.IGNORECASE), 0.90),
             (re.compile(r"^(?:go\s+on|please\s+continue)\b", re.IGNORECASE), 0.75),
+            (
+                re.compile(
+                    r"^why\s+did\s+you\s+(?:choose|pick|select|use|go\s+with)\s+\S+",
+                    re.IGNORECASE,
+                ),
+                0.90,
+            ),
+            (
+                re.compile(
+                    r"^how\s+would\s+you\s+(?:improve|optimize|scale|test|extend|debug)\s+(?:it|that|this)\b",
+                    re.IGNORECASE,
+                ),
+                0.90,
+            ),
         ]
 
         # Interview question & implicit prompt patterns
-        _prefix = r"(?:(?:so|okay|ok|and|now|alright|well)[,\s]+)?"
+        _prefix = r"(?:(?:so|okay|ok|and|also|now|alright|well|then|um+|uh+|please|kindly)[,\s]+)*"
+        _polite = r"(?:(?:please|kindly|briefly|just)\s+)*"
         self._interview_patterns: List[Tuple[Pattern[str], float]] = [
             # WH-questions
             (
                 re.compile(
-                    r"^what\s+(?:is|are|was|were|do|did|would|have|has|can|could|should)\b",
+                    rf"^{_prefix}what\s+(?:is|are|was|were|do|did|would|have|has|can|could|should|all)\b",
                     re.IGNORECASE,
                 ),
                 0.90,
             ),
             (
                 re.compile(
-                    r"^how\s+(?:do|did|would|have|has|can|could|should|are|is|was|were)\b",
+                    rf"^{_prefix}how\s+(?:do|does|did|would|have|has|can|could|should|are|is|was|were|many|much|long|often)\b",
                     re.IGNORECASE,
                 ),
                 0.90,
             ),
             (
                 re.compile(
-                    r"^why\s+(?:do|did|would|have|has|are|is|was|were)\b",
+                    rf"^{_prefix}why\s+(?:do|did|would|have|has|are|is|was|were|not)\b",
                     re.IGNORECASE,
                 ),
                 0.90,
             ),
             (
-                re.compile(r"^when\s+(?:do|did|would|have|has|can|could)\b", re.IGNORECASE),
+                re.compile(rf"^{_prefix}when\s+(?:do|did|would|have|has|can|could)\b", re.IGNORECASE),
                 0.85,
             ),
             (
-                re.compile(r"^where\s+(?:do|did|would|have|has|can|could)\b", re.IGNORECASE),
+                re.compile(rf"^{_prefix}where\s+(?:do|did|would|have|has|can|could)\b", re.IGNORECASE),
                 0.85,
             ),
             (
                 re.compile(
-                    r"^who\s+(?:do|did|would|have|has|can|could|is|was|are|were)\b",
+                    rf"^{_prefix}who\s+(?:do|did|would|have|has|can|could|is|was|are|were)\b",
                     re.IGNORECASE,
                 ),
                 0.85,
             ),
-            # Implicit behavioral / technical prompts
-            (re.compile(rf"^{_prefix}tell\s+me\s+about\s+\S+", re.IGNORECASE), 0.95),
+            # Implicit behavioral / technical / coding / design prompts
+            (re.compile(rf"^{_prefix}tell\s+me\s+(?:something\s+)?about\s+\S+", re.IGNORECASE), 0.95),
             (
                 re.compile(
                     r"\btell\s+me\s+about\s+(?:yourself|a\s+time|your)\b",
@@ -218,40 +248,89 @@ class QuestionDetector:
             ),
             (
                 re.compile(
-                    rf"^{_prefix}describe\s+(?:a\s+|your\s+|an\s+|the\s+)?\S+",
+                    rf"^{_prefix}describe\s+\S+",
                     re.IGNORECASE,
                 ),
                 0.90,
             ),
             (
                 re.compile(
-                    rf"^{_prefix}explain\s+(?:how|what|why|your|the|a|an)\b",
+                    rf"^{_prefix}explain\s+\S+",
                     re.IGNORECASE,
                 ),
                 0.90,
             ),
+            (
+                re.compile(
+                    rf"^{_prefix}define\s+\S+",
+                    re.IGNORECASE,
+                ),
+                0.90,
+            ),
+            (
+                re.compile(
+                    rf"^{_prefix}compare\s+\S+",
+                    re.IGNORECASE,
+                ),
+                0.90,
+            ),
+            (
+                re.compile(
+                    rf"^{_prefix}differentiate\s+(?:between\s+)?\S+",
+                    re.IGNORECASE,
+                ),
+                0.90,
+            ),
+            (
+                re.compile(
+                    rf"^{_prefix}discuss\s+\S+",
+                    re.IGNORECASE,
+                ),
+                0.85,
+            ),
             (re.compile(rf"^{_prefix}walk\s+me\s+through\s+\S+", re.IGNORECASE), 0.95),
             (
-                re.compile(rf"^{_prefix}give\s+me\s+an?\s+example\b", re.IGNORECASE),
+                re.compile(rf"^{_prefix}give\s+(?:me\s+)?an?\s+example\b", re.IGNORECASE),
                 0.95,
             ),
             (
                 re.compile(
-                    rf"^{_prefix}share\s+(?:an?\s+|your\s+)?experience\b",
+                    rf"^{_prefix}share\s+(?:an?\s+|your\s+)?(?:experience|example|thoughts|situation|time|story|challenge)\b",
                     re.IGNORECASE,
                 ),
                 0.90,
             ),
             (
                 re.compile(
-                    rf"^{_prefix}(?:design|architect|implement)\s+(?:a|an|the)\s+\S+",
+                    rf"^{_prefix}(?:design|architect|implement|solve)\s+\S+",
                     re.IGNORECASE,
                 ),
                 0.90,
             ),
             (
                 re.compile(
-                    rf"^{_prefix}write\s+(?:a\s+function|code|an?\s+algorithm)\b",
+                    rf"^{_prefix}let(?:'s|s|\s+us)\s+(?:do|walk\s+through|work\s+on|design|solve)\s+(?:a|an|the)\s+\S+",
+                    re.IGNORECASE,
+                ),
+                0.90,
+            ),
+            (
+                re.compile(
+                    rf"^{_prefix}given\s+(?:an?\s+)?(?:array|list|linked\s+list|tree|binary\s+tree|graph|matrix|string|grid|stream|set|map|dict|integer|number|sorted)\b",
+                    re.IGNORECASE,
+                ),
+                0.90,
+            ),
+            (
+                re.compile(
+                    rf"^{_prefix}introduce\s+yourself\b",
+                    re.IGNORECASE,
+                ),
+                0.90,
+            ),
+            (
+                re.compile(
+                    rf"^{_prefix}write\s+(?:a\s+function|code|an?\s+algorithm|a\s+program|a\s+query|a\s+script|a\s+class|a\s+method)\b",
                     re.IGNORECASE,
                 ),
                 0.90,
@@ -259,22 +338,29 @@ class QuestionDetector:
             # Modal / auxiliary question starters
             (
                 re.compile(
-                    r"^(?:can|could)\s+you\s+(?:tell|describe|explain|walk|share|give|write|design|implement)\b",
+                    rf"^{_prefix}(?:can|could|would|will)\s+you\s+{_polite}(?:tell|describe|explain|define|compare|differentiate|discuss|walk|share|give|write|design|architect|implement|elaborate)\b",
                     re.IGNORECASE,
                 ),
                 0.90,
             ),
             (
                 re.compile(
-                    r"^would\s+you\s+(?:tell|describe|explain|walk|share|give|mind)\b",
+                    rf"^{_prefix}would\s+you\s+{_polite}mind\b",
                     re.IGNORECASE,
                 ),
                 0.85,
             ),
-            (re.compile(r"^have\s+you\s+(?:ever\s+)?\S+", re.IGNORECASE), 0.85),
+            (re.compile(rf"^{_prefix}(?:have|did)\s+you\s+(?:ever\s+)?\S+", re.IGNORECASE), 0.85),
             (
-                re.compile(r"^do\s+you\s+have\s+(?:any\s+)?experience\b", re.IGNORECASE),
+                re.compile(
+                    rf"^{_prefix}do\s+you\s+(?:have\s+(?:any\s+)?experience|know\s+(?:what|how|why|about))\b",
+                    re.IGNORECASE,
+                ),
                 0.90,
+            ),
+            (
+                re.compile(rf"^{_prefix}are\s+you\s+familiar\s+with\b", re.IGNORECASE),
+                0.85,
             ),
             # Terminal question mark fallback
             (re.compile(r"\?$"), 0.75),
@@ -337,7 +423,7 @@ class QuestionDetector:
         )
         self._sentence_split_re: Pattern[str] = re.compile(r"(?<=[.!?])\s+")
         self._question_word_start_re: Pattern[str] = re.compile(
-            r"^(?:what|how|why|who|when|where|tell|describe|explain|can|could|would|have|do|design|write|implement)\b",
+            rf"^{_prefix}(?:what|how|why|who|when|where|tell|describe|explain|define|compare|differentiate|discuss|elaborate|walk|give|can|could|would|have|do|are|design|architect|write|implement)\b",
             re.IGNORECASE,
         )
 
@@ -353,6 +439,14 @@ class QuestionDetector:
         Tier 2 (context-aware gating) refines the classification.
         """
         result = self._rule_based_classification(text)
+
+        if result[2] == "interview_question" and conversation_history:
+            recent = conversation_history[-5:]
+            if (
+                self._was_last_turn_candidate_answer(recent)
+                and self._pronoun_re.search(text.strip().lower() if text else "")
+            ):
+                return (True, max(result[1], 0.85), "follow_up")
 
         if result[1] >= 0.80 or result[2] in ("incomplete", "filler", "small_talk"):
             return result
@@ -385,20 +479,40 @@ class QuestionDetector:
         return False
 
     def _normalize_stt_text(self, text: str) -> str:
-        """Clean minor STT artifacts like trailing question-dot combos."""
-        cleaned = text.strip()
+        """Clean minor STT artifacts like trailing question-dot combos and extra spaces."""
+        cleaned = " ".join(text.strip().split())
         cleaned = re.sub(r"\?\.+$", "?", cleaned)
+        cleaned = re.sub(r"\.+\?$", "?", cleaned)
+        cleaned = re.sub(r"\?{2,}$", "?", cleaned)
         return cleaned
 
-    def _extract_question_sentence(self, text: str) -> str:
-        """Extract the question-bearing sentence from multi-sentence input."""
-        sentences = self._sentence_split_re.split(text)
-        if len(sentences) > 1:
-            for sent in reversed(sentences):
-                s = sent.strip()
-                if "?" in s or self._question_word_start_re.search(s):
-                    return s
-        return text
+    def _classify_single_sentence(self, text: str) -> ClassificationResult:
+        """Classify a single normalized sentence."""
+        for pattern, confidence in self._small_talk_patterns:
+            if pattern.search(text):
+                return (False, confidence, "small_talk")
+
+        for pattern, confidence in self._clarification_patterns:
+            if pattern.search(text):
+                return (True, confidence, "clarification")
+
+        for pattern, confidence in self._follow_up_patterns:
+            if pattern.search(text):
+                return (True, confidence, "follow_up")
+
+        for pattern, confidence in self._interview_patterns:
+            if pattern.search(text):
+                return (True, confidence, "interview_question")
+
+        for pattern, confidence in self._acknowledgment_patterns:
+            if pattern.search(text):
+                return (False, confidence, "acknowledgment")
+
+        for pattern, confidence in self._statement_patterns:
+            if pattern.search(text):
+                return (False, confidence, "statement")
+
+        return (False, 0.55, "statement")
 
     def _rule_based_classification(self, text: Optional[str]) -> ClassificationResult:
         """Tier 1: Fast deterministic rule-based classification (<2 ms)."""
@@ -416,33 +530,23 @@ class QuestionDetector:
         if self._is_incomplete(normalized):
             return (False, 0.85, "incomplete")
 
-        question_text = self._extract_question_sentence(normalized)
+        sentences = [s.strip() for s in self._sentence_split_re.split(normalized) if s.strip()]
+        if len(sentences) > 1:
+            if self._is_incomplete(sentences[-1]):
+                return (False, 0.85, "incomplete")
 
-        for pattern, confidence in self._small_talk_patterns:
-            if pattern.search(question_text):
-                return (False, confidence, "small_talk")
+            best_actionable: Optional[ClassificationResult] = None
+            for sent in sentences:
+                res = self._classify_single_sentence(sent)
+                if res[0]:
+                    if best_actionable is None or res[1] > best_actionable[1]:
+                        best_actionable = res
+            if best_actionable is not None:
+                return best_actionable
 
-        for pattern, confidence in self._clarification_patterns:
-            if pattern.search(question_text):
-                return (True, confidence, "clarification")
+            return self._classify_single_sentence(sentences[-1])
 
-        for pattern, confidence in self._follow_up_patterns:
-            if pattern.search(question_text):
-                return (True, confidence, "follow_up")
-
-        for pattern, confidence in self._interview_patterns:
-            if pattern.search(question_text):
-                return (True, confidence, "interview_question")
-
-        for pattern, confidence in self._acknowledgment_patterns:
-            if pattern.search(normalized):
-                return (False, confidence, "acknowledgment")
-
-        for pattern, confidence in self._statement_patterns:
-            if pattern.search(normalized):
-                return (False, confidence, "statement")
-
-        return (False, 0.55, "statement")
+        return self._classify_single_sentence(normalized)
 
     def _context_aware_classification(
         self,
