@@ -16,7 +16,9 @@
 use keyring::Entry;
 use rand::RngCore;
 use serde::Serialize;
-use std::net::TcpListener;
+use std::collections::HashMap;
+use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::sync::Mutex;
@@ -46,6 +48,11 @@ pub struct ProviderStatus {
     pub provider: String,
     pub configured: bool,
     pub masked_hint: String,
+}
+
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+pub struct SyncCredentialsResult {
+    pub synced_providers: Vec<String>,
 }
 
 fn generate_ephemeral_token() -> String {
@@ -211,6 +218,70 @@ fn list_configured_providers() -> Vec<ProviderStatus> {
         .collect()
 }
 
+/// Posts in-memory credentials directly to the local sidecar over 127.0.0.1 using
+/// std::net::TcpStream and the ephemeral bearer token, keeping raw secrets out of JS.
+fn post_credentials_to_loopback(
+    port: u16,
+    token: &str,
+    credentials: &HashMap<String, String>,
+) -> Result<(), String> {
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    let mut stream = TcpStream::connect_timeout(&addr, Duration::from_secs(3))
+        .map_err(|e| format!("Failed to connect to sidecar on 127.0.0.1:{}: {}", port, e))?;
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
+
+    let body = serde_json::json!({ "credentials": credentials }).to_string();
+    let request = format!(
+        "POST /internal/credentials HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nAuthorization: Bearer {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        port,
+        token,
+        body.len(),
+        body
+    );
+
+    stream
+        .write_all(request.as_bytes())
+        .map_err(|e| format!("Failed to send credentials to sidecar: {}", e))?;
+    stream
+        .flush()
+        .map_err(|e| format!("Failed to flush credentials request: {}", e))?;
+
+    let mut response = String::new();
+    stream
+        .read_to_string(&mut response)
+        .map_err(|e| format!("Failed to read sidecar credential response: {}", e))?;
+
+    let status_line = response.lines().next().unwrap_or("");
+    if status_line.starts_with("HTTP/1.1 2") || status_line.starts_with("HTTP/1.0 2") {
+        Ok(())
+    } else {
+        Err(format!(
+            "Sidecar rejected credential sync with status: {}",
+            status_line
+        ))
+    }
+}
+
+#[tauri::command]
+fn sync_credentials_to_sidecar(state: State<SidecarState>) -> Result<SyncCredentialsResult, String> {
+    let mut credentials: HashMap<String, String> = HashMap::new();
+    let mut synced_providers: Vec<String> = Vec::new();
+
+    for &provider in KNOWN_PROVIDERS {
+        if let Ok(Some(secret)) = retrieve_api_key_internal(provider) {
+            let trimmed = secret.trim().to_string();
+            if !trimmed.is_empty() {
+                credentials.insert(provider.to_string(), trimmed);
+                synced_providers.push(provider.to_string());
+            }
+        }
+    }
+
+    post_credentials_to_loopback(state.port, &state.token, &credentials)?;
+    Ok(SyncCredentialsResult { synced_providers })
+}
+
 pub fn run() {
     let token = generate_ephemeral_token();
     let (port, child, startup_error) = start_sidecar_with_retries(&token, 3);
@@ -230,6 +301,7 @@ pub fn run() {
             store_api_key,
             delete_api_key,
             list_configured_providers,
+            sync_credentials_to_sidecar,
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
@@ -291,5 +363,50 @@ mod tests {
         // Delete immediately after test
         entry.delete_credential().expect("delete dummy credential");
         assert!(matches!(entry.get_password(), Err(keyring::Error::NoEntry)));
+    }
+
+    #[test]
+    fn test_post_credentials_to_loopback_sends_bearer_and_json() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind mock sidecar");
+        let port = listener.local_addr().expect("local addr").port();
+
+        let server = std::thread::spawn(move || {
+            let (mut conn, _) = listener.accept().expect("accept");
+            let mut buf = [0u8; 2048];
+            let n = conn.read(&mut buf).expect("read request");
+            let req = String::from_utf8_lossy(&buf[..n]).to_string();
+            let resp = "HTTP/1.1 200 OK\r\nContent-Length: 15\r\nConnection: close\r\n\r\n{\"status\":\"ok\"}";
+            conn.write_all(resp.as_bytes()).expect("write response");
+            req
+        });
+
+        let mut creds = HashMap::new();
+        creds.insert("deepgram".to_string(), "dg-secret-123".to_string());
+        let res = post_credentials_to_loopback(port, "test-bearer-token", &creds);
+        assert!(res.is_ok());
+
+        let captured = server.join().expect("join server");
+        assert!(captured.starts_with("POST /internal/credentials HTTP/1.1\r\n"));
+        assert!(captured.contains("Authorization: Bearer test-bearer-token\r\n"));
+        assert!(captured.contains("\"deepgram\":\"dg-secret-123\""));
+    }
+
+    #[test]
+    fn test_post_credentials_to_loopback_rejects_unauthorized_status() {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind mock sidecar");
+        let port = listener.local_addr().expect("local addr").port();
+
+        let server = std::thread::spawn(move || {
+            let (mut conn, _) = listener.accept().expect("accept");
+            let mut buf = [0u8; 1024];
+            let _ = conn.read(&mut buf);
+            let resp = "HTTP/1.1 401 Unauthorized\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+            conn.write_all(resp.as_bytes()).expect("write 401");
+        });
+
+        let creds = HashMap::new();
+        let res = post_credentials_to_loopback(port, "bad-token", &creds);
+        assert!(res.is_err());
+        server.join().expect("join server");
     }
 }
