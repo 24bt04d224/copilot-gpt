@@ -9,6 +9,13 @@ interface SidecarInfo {
   port: number;
   token: string;
   running: boolean;
+  error?: string | null;
+}
+
+interface ProviderStatus {
+  provider: string;
+  configured: boolean;
+  masked_hint: string;
 }
 
 interface ResourceStatus {
@@ -40,7 +47,7 @@ export default function App() {
   const [showKeys, setShowKeys] = useState(false);
   const [selectedProvider, setSelectedProvider] = useState("groq");
   const [apiKeyInput, setApiKeyInput] = useState("");
-  const [configured, setConfigured] = useState<string[]>([]);
+  const [configured, setConfigured] = useState<ProviderStatus[]>([]);
   const [sidecar, setSidecar] = useState<SidecarInfo | null>(null);
   const [resources, setResources] = useState<ResourceStatus | null>(null);
   const [devices, setDevices] = useState<AudioDevice[]>([]);
@@ -51,8 +58,13 @@ export default function App() {
       try {
         const info = await invoke<SidecarInfo>("get_sidecar_info");
         setSidecar(info);
-        const providers = await invoke<string[]>("list_configured_providers");
+        const providers = await invoke<ProviderStatus[]>("list_configured_providers");
         setConfigured(providers);
+
+        if (!info.running && info.error) {
+          setStatusMsg(`Sidecar failed to start: ${info.error}`);
+          return;
+        }
 
         const headers = { Authorization: `Bearer ${info.token}` };
         const base = `http://127.0.0.1:${info.port}`;
@@ -94,12 +106,12 @@ export default function App() {
     if (!apiKeyInput.trim()) return;
     await invoke("store_api_key", { provider: selectedProvider, apiKey: apiKeyInput });
     setApiKeyInput("");
-    setConfigured(await invoke<string[]>("list_configured_providers"));
+    setConfigured(await invoke<ProviderStatus[]>("list_configured_providers"));
   };
 
   const handleDeleteKey = async (provider: string) => {
     await invoke("delete_api_key", { provider });
-    setConfigured(await invoke<string[]>("list_configured_providers"));
+    setConfigured(await invoke<ProviderStatus[]>("list_configured_providers"));
   };
 
   return (
@@ -185,8 +197,8 @@ export default function App() {
           {configured.length > 0 && (
             <div className="modes" style={{ marginTop: 8 }}>
               {configured.map((p) => (
-                <button key={p} onClick={() => handleDeleteKey(p)}>
-                  {p} ✕
+                <button key={p.provider} onClick={() => handleDeleteKey(p.provider)}>
+                  {p.provider} ({p.masked_hint}) ✕
                 </button>
               ))}
             </div>
