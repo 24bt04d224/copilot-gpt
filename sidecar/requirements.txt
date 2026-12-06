@@ -10,4 +10,7 @@ pyrnnoise==0.4.6
 onnxruntime==1.32.0
 sqlite-vec==0.1.9
 deepgram-sdk==7.21.0
+pypdf==7.2.0
+python-docx==1.2.0
+fastembed==0.9.1
 pytest==8.3.5

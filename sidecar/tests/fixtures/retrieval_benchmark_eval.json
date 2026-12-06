@@ -1,0 +1,1431 @@
+{
+  "version": "1.0",
+  "split": "eval",
+  "query_count": 60,
+  "corpus": {
+    "profiles": [
+      {
+        "profile_id": "profile_alex",
+        "candidate_name": "Alex Rivera",
+        "interview_role": "Staff Backend Engineer",
+        "target_company": "Acme Cloud"
+      },
+      {
+        "profile_id": "profile_sam",
+        "candidate_name": "Samira Chen",
+        "interview_role": "Staff Payments Infrastructure Engineer",
+        "target_company": "FinCore"
+      }
+    ],
+    "documents": [
+      {
+        "doc_id": "alex_resume_v1",
+        "profile_id": "profile_alex",
+        "doc_type": "resume",
+        "title": "Alex Rivera Resume (2023 v1)",
+        "source_path": "corpus/profile_alex/resume_v1_2023.md",
+        "project_id": null,
+        "version": 1,
+        "is_latest": false,
+        "content": "# Alex Rivera \u2014 Software Engineer II (2023 Archive)\n\n## Summary\nBackend engineer with 3 years of experience building REST services in Node.js and Python.\n\n## Experience\n### CloudScale Inc. \u2014 Software Engineer II (2021 - 2023)\n- Maintained legacy Express.js APIs handling 12,000 requests per second (RPS) on AWS EC2.\n- Migrated session storage from MySQL to Redis.\n\n## Education\nB.S. in Computer Science, University of Washington (2020).\n"
+      },
+      {
+        "doc_id": "alex_resume_v2",
+        "profile_id": "profile_alex",
+        "doc_type": "resume",
+        "title": "Alex Rivera Resume (2025 Latest)",
+        "source_path": "corpus/profile_alex/resume_v2_2025.md",
+        "project_id": null,
+        "version": 2,
+        "is_latest": true,
+        "content": "# Alex Rivera \u2014 Senior Backend & Infrastructure Engineer (2025 Current)\n\n## Summary\nSenior Backend Engineer with 6+ years of experience designing low-latency distributed systems, API gateways, and local-first search engines in C++20, Node.js, Python, and Rust.\n\n## Work Experience\n### CloudScale Inc. \u2014 Senior Backend Engineer (2023 - Present)\n- Architected the core API gateway serving 45,000 requests per second (RPS) with p99 latency under 5ms.\n- Led migration from monolithic Express services to containerized Docker microservices on Kubernetes.\n- Reduced cloud compute spend by 34% by rewriting hot-path token verification in C++20.\n\n### CloudScale Inc. \u2014 Software Engineer II (2021 - 2023)\n- Built REST APIs in Node.js and MongoDB for multi-tenant configuration management.\n\n## Technical Skills\n- Languages: C++20, TypeScript/Node.js, Python, Go, SQL\n- Databases: MongoDB, Redis, PostgreSQL, SQLite FTS5\n- Infrastructure: Docker, Kubernetes, AWS, GitHub Actions\n\n## Education & Certifications\n- M.S. in Computer Science, Georgia Institute of Technology (2022)\n- B.S. in Computer Science, University of Washington (2020)\n- Certification: AWS Certified Solutions Architect \u2014 Professional (2024)\n"
+      },
+      {
+        "doc_id": "alex_proj_pulseapi",
+        "profile_id": "profile_alex",
+        "doc_type": "project_doc",
+        "title": "PulseAPI \u2014 High-Throughput API Gateway & Rate Limiter",
+        "source_path": "corpus/profile_alex/projects/pulseapi_architecture.md",
+        "project_id": "proj_pulseapi",
+        "version": 1,
+        "is_latest": true,
+        "content": "# PulseAPI Architecture & Engineering Notes\n\n## Overview\nPulseAPI is a multi-tenant REST API gateway and distributed rate-limiting proxy built with Node.js and a native C++ N-API addon.\n\n## Core Stack\n- Control Plane: Node.js (TypeScript) exposing REST management endpoints.\n- Hot Path: C++20 N-API native module executing lock-free token-bucket quota checks.\n- Authentication: Stateless JWT (RS256 asymmetric signatures) with JWKS endpoint caching.\n- Persistence: MongoDB stores tenant plans, rate-limit rules, and webhook endpoints; Redis stores sliding-window counters.\n- Packaging: Multi-stage Docker images (Alpine + distroless runtime) reducing image size to 48MB.\n\n## Personal Contributions (Alex Rivera)\n- Designed and implemented the C++ N-API token-bucket engine, cutting p99 auth and quota latency from 18ms to 2.4ms.\n- Built automated RS256 JWT key rotation with a 15-minute dual-key overlap grace period.\n- Tuned MongoDB compound indexes on (tenant_id, api_key_prefix) to eliminate collection scans.\n"
+      },
+      {
+        "doc_id": "alex_proj_pulseapi_code",
+        "profile_id": "profile_alex",
+        "doc_type": "source_code",
+        "title": "PulseAPI Rate Limiter & Auth Middleware Source",
+        "source_path": "corpus/profile_alex/projects/pulseapi/rate_limiter.cpp",
+        "project_id": "proj_pulseapi",
+        "version": 1,
+        "is_latest": true,
+        "content": "// PulseAPI C++20 N-API Token Bucket & Node.js JWT Middleware\n#include <atomic>\n#include <chrono>\n\nstruct TokenBucket {\n  std::atomic<double> tokens;\n  double capacity;\n  double refill_per_sec;\n  bool try_consume(double cost, double now_sec) {\n    // Lock-free CAS refill and consume for PulseAPI quota enforcement\n    return true;\n  }\n};\n\n// TypeScript auth_middleware.ts (Node.js)\nexport async function verifyJwtToken(authHeader: string, jwksCache: JwksCache) {\n  // Validates RS256 JWT, loads tenant tier from MongoDB 'tenants' collection,\n  // and sets X-RateLimit-Remaining and Retry-After headers on REST responses.\n}\n"
+      },
+      {
+        "doc_id": "alex_proj_vectorvault",
+        "profile_id": "profile_alex",
+        "doc_type": "project_doc",
+        "title": "VectorVault \u2014 Local-First Hybrid Semantic Search Engine",
+        "source_path": "corpus/profile_alex/projects/vectorvault_design.md",
+        "project_id": "proj_vectorvault",
+        "version": 1,
+        "is_latest": true,
+        "content": "# VectorVault Design Document\n\n## Overview\nVectorVault is an offline-capable document retrieval engine combining SQLite FTS5 lexical search with a C++ HNSW approximate nearest-neighbor dense vector index.\n\n## Architecture\n- API Layer: FastAPI REST service packaged in Docker Compose for reproducible local deployment.\n- Lexical Index: SQLite FTS5 with BM25 ranking.\n- Vector Index: Custom C++ HNSW graph (ef_construction=200, M=16) exposed via pybind11.\n- Rank Fusion: Reciprocal Rank Fusion (RRF, k=60) merging lexical and semantic candidate lists.\n\n## Personal Contributions (Alex Rivera)\n- Implemented the Reciprocal Rank Fusion (RRF) pipeline and benchmarked 100,000 chunks under 15ms p95.\n- Authored the heading-aware markdown chunker with overlap preservation and SHA-256 deduplication.\n"
+      },
+      {
+        "doc_id": "alex_proj_pulsestream",
+        "profile_id": "profile_alex",
+        "doc_type": "project_doc",
+        "title": "PulseStream \u2014 Real-Time WebSocket & Kafka Telemetry Pipeline",
+        "source_path": "corpus/profile_alex/projects/pulsestream_spec.md",
+        "project_id": "proj_pulsestream",
+        "version": 1,
+        "is_latest": true,
+        "content": "# PulseStream Telemetry Ingestion Spec\n\n## Overview\nPulseStream (distinct from PulseAPI) is a real-time WebSocket event ingestion and stream-processing pipeline written in Go.\n\n## Architecture\n- Ingestion: Go WebSocket fan-in servers terminating TLS and publishing protobuf frames to Apache Kafka.\n- Storage: ClickHouse columnar tables for time-series aggregation (no MongoDB or JWT used here).\n- Deployment: Docker containers orchestrated via Nomad.\n\n## Personal Contributions (Alex Rivera)\n- Built the backpressure-aware Kafka batch producer in Go with graceful SIGTERM drain.\n"
+      },
+      {
+        "doc_id": "alex_jd_acme",
+        "profile_id": "profile_alex",
+        "doc_type": "job_description",
+        "title": "Acme Cloud \u2014 Staff Backend Engineer Job Description",
+        "source_path": "corpus/profile_alex/jd_acme_cloud.md",
+        "project_id": null,
+        "version": 1,
+        "is_latest": true,
+        "content": "# Job Description: Staff Backend Engineer at Acme Cloud\n\n## Role Responsibilities\n- Own the next-generation multi-tenant API gateway and distributed rate-limiting control plane.\n- Optimize critical-path request routing and authentication latency.\n\n## Required Qualifications\n- 5+ years of production backend engineering with Node.js, Go, or Python, plus C++ performance tuning.\n- Deep expertise in REST API design, idempotency, and stateless JWT / OAuth2 authentication.\n- Hands-on experience with MongoDB schema/index design and Redis caching.\n- Strong containerization skills with Docker and Kubernetes.\n"
+      },
+      {
+        "doc_id": "alex_notes_distributed",
+        "profile_id": "profile_alex",
+        "doc_type": "technical_note",
+        "title": "Backend Architecture Study Notes",
+        "source_path": "corpus/profile_alex/notes/distributed_patterns.md",
+        "project_id": null,
+        "version": 1,
+        "is_latest": true,
+        "content": "# Distributed Systems & API Study Notes\n\n## Stateless Token Auth (JWT vs Server Sessions)\nJSON Web Tokens allow stateless horizontal scaling across gateway nodes without a central session lookup, whereas short-lived access tokens paired with revocable refresh tokens mitigate revocation lag.\n\n## REST Idempotency Keys\nPOST/PATCH endpoints accept an Idempotency-Key header stored in Redis with a 24-hour TTL to prevent duplicate mutations during client retries.\n\n## MongoDB Consistency & Indexing\nUse writeConcern: majority and readConcern: linearizable for strict tenant config reads; avoid unbounded skip() pagination in favor of cursor-based range queries.\n\n## Docker Layer Caching\nOrder Dockerfile instructions from least-frequently changed (OS packages, lockfiles) to source copy and use BuildKit cache mounts to cut CI build times by 60%.\n"
+      },
+      {
+        "doc_id": "sam_resume_v1",
+        "profile_id": "profile_sam",
+        "doc_type": "resume",
+        "title": "Samira Chen Resume (2025)",
+        "source_path": "corpus/profile_sam/resume_samira.md",
+        "project_id": null,
+        "version": 1,
+        "is_latest": true,
+        "content": "# Samira Chen \u2014 Principal Payments Engineer\n\n## Summary\n8 years building double-entry financial ledgers, ACH/wire settlement rails, and PCI-DSS compliant payment orchestration systems in Go, Java, and PostgreSQL.\n\n## Experience\n### PayFlow Financial \u2014 Principal Payments Engineer (2021 - Present)\n- Designed FinLedger, processing $4.2B annual settlement volume with zero reconciliation drift.\n- Led PCI-DSS Level 1 audit readiness and tokenization vault isolation.\n\n## Education\nB.S. in Electrical Engineering & Computer Science, UC Berkeley (2017).\n"
+      },
+      {
+        "doc_id": "sam_proj_finledger",
+        "profile_id": "profile_sam",
+        "doc_type": "project_doc",
+        "title": "FinLedger \u2014 Double-Entry Immutable Ledger Service",
+        "source_path": "corpus/profile_sam/projects/finledger_spec.md",
+        "project_id": "proj_finledger",
+        "version": 1,
+        "is_latest": true,
+        "content": "# FinLedger Architecture\n\n## Overview\nFinLedger is an ACID-compliant double-entry accounting ledger built in Go and PostgreSQL.\n\n## Core Design\n- Isolation Level: PostgreSQL SERIALIZABLE transactions with deterministic lock ordering by account_id to prevent deadlocks.\n- Outbox Pattern: Transactional outbox table polled by Debezium into Apache Kafka for settlement events.\n- Transport: Internal gRPC services with mTLS and Envoy sidecars in Kubernetes Helm charts.\n- Compliance: Automated nightly balance-sheet invariant checks (sum of debits equals sum of credits).\n"
+      },
+      {
+        "doc_id": "sam_jd_fincore",
+        "profile_id": "profile_sam",
+        "doc_type": "job_description",
+        "title": "FinCore \u2014 Staff Payments Infrastructure Engineer JD",
+        "source_path": "corpus/profile_sam/jd_fincore.md",
+        "project_id": null,
+        "version": 1,
+        "is_latest": true,
+        "content": "# Job Description: Staff Payments Infrastructure Engineer at FinCore\n\n## Requirements\n- Proven track record building double-entry ledgers and idempotent ACH/card settlement pipelines.\n- Deep knowledge of PostgreSQL transaction isolation, deadlock avoidance, and PCI-DSS compliance.\n- Experience with Go, gRPC, and Kafka transactional outbox patterns.\n"
+      }
+    ]
+  },
+  "queries": [
+    {
+      "id": "ret-eval-001",
+      "profile_id": "profile_alex",
+      "query": "Why did you choose C++20 for the PulseAPI hot path?",
+      "query_type": "exact_tech",
+      "expected_doc_ids": [
+        "alex_proj_pulseapi",
+        "alex_resume_v2",
+        "alex_proj_pulseapi_code"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulseapi": 2,
+        "alex_resume_v2": 1,
+        "alex_proj_pulseapi_code": 1
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulseapi",
+      "conversation_history": null,
+      "notes": "Exact tech C++20"
+    },
+    {
+      "id": "ret-eval-002",
+      "profile_id": "profile_alex",
+      "query": "Which Node.js framework or TypeScript middleware handles JWT in PulseAPI?",
+      "query_type": "exact_tech",
+      "expected_doc_ids": [
+        "alex_proj_pulseapi",
+        "alex_proj_pulseapi_code"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulseapi": 2,
+        "alex_proj_pulseapi_code": 1
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulseapi",
+      "conversation_history": null,
+      "notes": "Exact tech Node.js + JWT"
+    },
+    {
+      "id": "ret-eval-003",
+      "profile_id": "profile_alex",
+      "query": "What readConcern and writeConcern do you recommend for MongoDB?",
+      "query_type": "exact_tech",
+      "expected_doc_ids": [
+        "alex_notes_distributed"
+      ],
+      "relevance_grades": {
+        "alex_notes_distributed": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Exact tech MongoDB consistency"
+    },
+    {
+      "id": "ret-eval-004",
+      "profile_id": "profile_alex",
+      "query": "How do RS256 JWT tokens avoid central session lookups?",
+      "query_type": "exact_tech",
+      "expected_doc_ids": [
+        "alex_notes_distributed",
+        "alex_proj_pulseapi"
+      ],
+      "relevance_grades": {
+        "alex_notes_distributed": 2,
+        "alex_proj_pulseapi": 1
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Exact tech JWT"
+    },
+    {
+      "id": "ret-eval-005",
+      "profile_id": "profile_alex",
+      "query": "Which HTTP methods in REST use the Idempotency-Key header?",
+      "query_type": "exact_tech",
+      "expected_doc_ids": [
+        "alex_notes_distributed"
+      ],
+      "relevance_grades": {
+        "alex_notes_distributed": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Exact tech REST"
+    },
+    {
+      "id": "ret-eval-006",
+      "profile_id": "profile_alex",
+      "query": "How do BuildKit cache mounts help Docker builds?",
+      "query_type": "exact_tech",
+      "expected_doc_ids": [
+        "alex_notes_distributed"
+      ],
+      "relevance_grades": {
+        "alex_notes_distributed": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Exact tech Docker"
+    },
+    {
+      "id": "ret-eval-007",
+      "profile_id": "profile_alex",
+      "query": "How is SQLite FTS5 used inside VectorVault?",
+      "query_type": "exact_tech",
+      "expected_doc_ids": [
+        "alex_proj_vectorvault"
+      ],
+      "relevance_grades": {
+        "alex_proj_vectorvault": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_vectorvault",
+      "conversation_history": null,
+      "notes": "Exact tech SQLite FTS5"
+    },
+    {
+      "id": "ret-eval-008",
+      "profile_id": "profile_sam",
+      "query": "How does Debezium interact with Kafka in FinLedger?",
+      "query_type": "exact_tech",
+      "expected_doc_ids": [
+        "sam_proj_finledger"
+      ],
+      "relevance_grades": {
+        "sam_proj_finledger": 2
+      },
+      "forbidden_doc_ids": [
+        "alex_resume_v1",
+        "alex_resume_v2",
+        "alex_proj_pulseapi",
+        "alex_proj_pulseapi_code",
+        "alex_proj_vectorvault",
+        "alex_proj_pulsestream",
+        "alex_jd_acme",
+        "alex_notes_distributed"
+      ],
+      "expected_project_id": "proj_finledger",
+      "conversation_history": null,
+      "notes": "Exact tech Debezium + Kafka"
+    },
+    {
+      "id": "ret-eval-009",
+      "profile_id": "profile_alex",
+      "query": "How do you prevent duplicate mutations when a client retries a POST request?",
+      "query_type": "synonym",
+      "expected_doc_ids": [
+        "alex_notes_distributed"
+      ],
+      "relevance_grades": {
+        "alex_notes_distributed": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Synonym: duplicate mutations on retry -> REST Idempotency-Key"
+    },
+    {
+      "id": "ret-eval-010",
+      "profile_id": "profile_alex",
+      "query": "How do you avoid slow offset-based pagination in a document database?",
+      "query_type": "synonym",
+      "expected_doc_ids": [
+        "alex_notes_distributed"
+      ],
+      "relevance_grades": {
+        "alex_notes_distributed": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Synonym: offset-based pagination in document database -> unbounded skip() in MongoDB"
+    },
+    {
+      "id": "ret-eval-011",
+      "profile_id": "profile_alex",
+      "query": "How do you merge rankings from keyword matching and dense embeddings?",
+      "query_type": "synonym",
+      "expected_doc_ids": [
+        "alex_proj_vectorvault"
+      ],
+      "relevance_grades": {
+        "alex_proj_vectorvault": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_vectorvault",
+      "conversation_history": null,
+      "notes": "Synonym: keyword matching + dense embeddings -> FTS5 + HNSW + RRF"
+    },
+    {
+      "id": "ret-eval-012",
+      "profile_id": "profile_alex",
+      "query": "How do you keep asymmetric signing keys rotated without dropping active tokens?",
+      "query_type": "synonym",
+      "expected_doc_ids": [
+        "alex_proj_pulseapi"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulseapi": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulseapi",
+      "conversation_history": null,
+      "notes": "Synonym: asymmetric signing keys -> RS256 JWT dual-key overlap"
+    },
+    {
+      "id": "ret-eval-013",
+      "profile_id": "profile_alex",
+      "query": "How does your telemetry pipeline handle graceful shutdown and traffic spikes?",
+      "query_type": "synonym",
+      "expected_doc_ids": [
+        "alex_proj_pulsestream"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulsestream": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulsestream",
+      "conversation_history": null,
+      "notes": "Synonym: graceful shutdown & traffic spikes -> SIGTERM drain & backpressure in PulseStream"
+    },
+    {
+      "id": "ret-eval-014",
+      "profile_id": "profile_sam",
+      "query": "How does your payment platform protect cardholder data and pass security audits?",
+      "query_type": "synonym",
+      "expected_doc_ids": [
+        "sam_resume_v1"
+      ],
+      "relevance_grades": {
+        "sam_resume_v1": 2
+      },
+      "forbidden_doc_ids": [
+        "alex_resume_v1",
+        "alex_resume_v2",
+        "alex_proj_pulseapi",
+        "alex_proj_pulseapi_code",
+        "alex_proj_vectorvault",
+        "alex_proj_pulsestream",
+        "alex_jd_acme",
+        "alex_notes_distributed"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Synonym: cardholder data -> PCI-DSS Level 1 & tokenization vault"
+    },
+    {
+      "id": "ret-eval-015",
+      "profile_id": "profile_alex",
+      "query": "Where did Alex complete his undergraduate computer science degree?",
+      "query_type": "resume_fact",
+      "expected_doc_ids": [
+        "alex_resume_v2",
+        "alex_resume_v1"
+      ],
+      "relevance_grades": {
+        "alex_resume_v2": 2,
+        "alex_resume_v1": 1
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "University of Washington 2020"
+    },
+    {
+      "id": "ret-eval-016",
+      "profile_id": "profile_alex",
+      "query": "What p99 latency did Alex achieve on CloudScale's core API gateway?",
+      "query_type": "resume_fact",
+      "expected_doc_ids": [
+        "alex_resume_v2"
+      ],
+      "relevance_grades": {
+        "alex_resume_v2": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Under 5ms at 45,000 RPS"
+    },
+    {
+      "id": "ret-eval-017",
+      "profile_id": "profile_alex",
+      "query": "When did Alex obtain his AWS Solutions Architect Professional certification?",
+      "query_type": "resume_fact",
+      "expected_doc_ids": [
+        "alex_resume_v2"
+      ],
+      "relevance_grades": {
+        "alex_resume_v2": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "2024"
+    },
+    {
+      "id": "ret-eval-018",
+      "profile_id": "profile_sam",
+      "query": "How many years of experience does Samira Chen have in payments?",
+      "query_type": "resume_fact",
+      "expected_doc_ids": [
+        "sam_resume_v1"
+      ],
+      "relevance_grades": {
+        "sam_resume_v1": 2
+      },
+      "forbidden_doc_ids": [
+        "alex_resume_v1",
+        "alex_resume_v2",
+        "alex_proj_pulseapi",
+        "alex_proj_pulseapi_code",
+        "alex_proj_vectorvault",
+        "alex_proj_pulsestream",
+        "alex_jd_acme",
+        "alex_notes_distributed"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "8 years"
+    },
+    {
+      "id": "ret-eval-019",
+      "profile_id": "profile_sam",
+      "query": "What is Samira Chen's current title at PayFlow Financial?",
+      "query_type": "resume_fact",
+      "expected_doc_ids": [
+        "sam_resume_v1"
+      ],
+      "relevance_grades": {
+        "sam_resume_v1": 2
+      },
+      "forbidden_doc_ids": [
+        "alex_resume_v1",
+        "alex_resume_v2",
+        "alex_proj_pulseapi",
+        "alex_proj_pulseapi_code",
+        "alex_proj_vectorvault",
+        "alex_proj_pulsestream",
+        "alex_jd_acme",
+        "alex_notes_distributed"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Principal Payments Engineer"
+    },
+    {
+      "id": "ret-eval-020",
+      "profile_id": "profile_alex",
+      "query": "How are PulseAPI's Docker containers built to stay under 50MB?",
+      "query_type": "project_architecture",
+      "expected_doc_ids": [
+        "alex_proj_pulseapi"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulseapi": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulseapi",
+      "conversation_history": null,
+      "notes": "Multi-stage Alpine + distroless runtime 48MB"
+    },
+    {
+      "id": "ret-eval-021",
+      "profile_id": "profile_alex",
+      "query": "How is the C++ HNSW index exposed to Python in VectorVault?",
+      "query_type": "project_architecture",
+      "expected_doc_ids": [
+        "alex_proj_vectorvault"
+      ],
+      "relevance_grades": {
+        "alex_proj_vectorvault": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_vectorvault",
+      "conversation_history": null,
+      "notes": "pybind11"
+    },
+    {
+      "id": "ret-eval-022",
+      "profile_id": "profile_alex",
+      "query": "What protocol does PulseStream's WebSocket server use to send events to Kafka?",
+      "query_type": "project_architecture",
+      "expected_doc_ids": [
+        "alex_proj_pulsestream"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulsestream": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulsestream",
+      "conversation_history": null,
+      "notes": "Protobuf frames"
+    },
+    {
+      "id": "ret-eval-023",
+      "profile_id": "profile_alex",
+      "query": "Which HTTP status/retry header does auth_middleware.ts set for throttled clients?",
+      "query_type": "project_architecture",
+      "expected_doc_ids": [
+        "alex_proj_pulseapi_code"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulseapi_code": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulseapi",
+      "conversation_history": null,
+      "notes": "Retry-After and X-RateLimit-Remaining"
+    },
+    {
+      "id": "ret-eval-024",
+      "profile_id": "profile_sam",
+      "query": "What service mesh and deployment tooling does FinLedger run on?",
+      "query_type": "project_architecture",
+      "expected_doc_ids": [
+        "sam_proj_finledger"
+      ],
+      "relevance_grades": {
+        "sam_proj_finledger": 2
+      },
+      "forbidden_doc_ids": [
+        "alex_resume_v1",
+        "alex_resume_v2",
+        "alex_proj_pulseapi",
+        "alex_proj_pulseapi_code",
+        "alex_proj_vectorvault",
+        "alex_proj_pulsestream",
+        "alex_jd_acme",
+        "alex_notes_distributed"
+      ],
+      "expected_project_id": "proj_finledger",
+      "conversation_history": null,
+      "notes": "mTLS, Envoy sidecars, Kubernetes Helm charts"
+    },
+    {
+      "id": "ret-eval-025",
+      "profile_id": "profile_sam",
+      "query": "What invariant check does FinLedger run to detect reconciliation drift?",
+      "query_type": "project_architecture",
+      "expected_doc_ids": [
+        "sam_proj_finledger"
+      ],
+      "relevance_grades": {
+        "sam_proj_finledger": 2
+      },
+      "forbidden_doc_ids": [
+        "alex_resume_v1",
+        "alex_resume_v2",
+        "alex_proj_pulseapi",
+        "alex_proj_pulseapi_code",
+        "alex_proj_vectorvault",
+        "alex_proj_pulsestream",
+        "alex_jd_acme",
+        "alex_notes_distributed"
+      ],
+      "expected_project_id": "proj_finledger",
+      "conversation_history": null,
+      "notes": "Sum of debits equals sum of credits"
+    },
+    {
+      "id": "ret-eval-026",
+      "profile_id": "profile_alex",
+      "query": "What indexing optimization did Alex personally make on MongoDB in PulseAPI?",
+      "query_type": "personal_contribution",
+      "expected_doc_ids": [
+        "alex_proj_pulseapi"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulseapi": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulseapi",
+      "conversation_history": null,
+      "notes": "Compound index (tenant_id, api_key_prefix)"
+    },
+    {
+      "id": "ret-eval-027",
+      "profile_id": "profile_alex",
+      "query": "How did Alex handle document deduplication in VectorVault?",
+      "query_type": "personal_contribution",
+      "expected_doc_ids": [
+        "alex_proj_vectorvault"
+      ],
+      "relevance_grades": {
+        "alex_proj_vectorvault": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_vectorvault",
+      "conversation_history": null,
+      "notes": "SHA-256 deduplication in markdown chunker"
+    },
+    {
+      "id": "ret-eval-028",
+      "profile_id": "profile_alex",
+      "query": "What specific component did Alex build for PulseStream?",
+      "query_type": "personal_contribution",
+      "expected_doc_ids": [
+        "alex_proj_pulsestream"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulsestream": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulsestream",
+      "conversation_history": null,
+      "notes": "Backpressure-aware Kafka batch producer"
+    },
+    {
+      "id": "ret-eval-029",
+      "profile_id": "profile_alex",
+      "query": "What was Alex's personal impact on PulseAPI's token rotation?",
+      "query_type": "personal_contribution",
+      "expected_doc_ids": [
+        "alex_proj_pulseapi"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulseapi": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulseapi",
+      "conversation_history": null,
+      "notes": "Automated RS256 key rotation with 15-minute grace period"
+    },
+    {
+      "id": "ret-eval-030",
+      "profile_id": "profile_sam",
+      "query": "What financial metric proves Samira's impact on FinLedger at PayFlow?",
+      "query_type": "personal_contribution",
+      "expected_doc_ids": [
+        "sam_resume_v1"
+      ],
+      "relevance_grades": {
+        "sam_resume_v1": 2
+      },
+      "forbidden_doc_ids": [
+        "alex_resume_v1",
+        "alex_resume_v2",
+        "alex_proj_pulseapi",
+        "alex_proj_pulseapi_code",
+        "alex_proj_vectorvault",
+        "alex_proj_pulsestream",
+        "alex_jd_acme",
+        "alex_notes_distributed"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "$4.2B annual volume with zero reconciliation drift"
+    },
+    {
+      "id": "ret-eval-031",
+      "profile_id": "profile_alex",
+      "query": "What are the main responsibilities of the Acme Cloud Staff Backend Engineer?",
+      "query_type": "jd_requirement",
+      "expected_doc_ids": [
+        "alex_jd_acme"
+      ],
+      "relevance_grades": {
+        "alex_jd_acme": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Multi-tenant API gateway, rate-limiting control plane, auth latency"
+    },
+    {
+      "id": "ret-eval-032",
+      "profile_id": "profile_alex",
+      "query": "How many years of production backend experience does Acme Cloud require?",
+      "query_type": "jd_requirement",
+      "expected_doc_ids": [
+        "alex_jd_acme"
+      ],
+      "relevance_grades": {
+        "alex_jd_acme": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "5+ years"
+    },
+    {
+      "id": "ret-eval-033",
+      "profile_id": "profile_alex",
+      "query": "What container orchestration tools are listed in the Acme Cloud JD?",
+      "query_type": "jd_requirement",
+      "expected_doc_ids": [
+        "alex_jd_acme"
+      ],
+      "relevance_grades": {
+        "alex_jd_acme": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Docker and Kubernetes"
+    },
+    {
+      "id": "ret-eval-034",
+      "profile_id": "profile_sam",
+      "query": "What settlement rail experience does the FinCore JD ask for?",
+      "query_type": "jd_requirement",
+      "expected_doc_ids": [
+        "sam_jd_fincore"
+      ],
+      "relevance_grades": {
+        "sam_jd_fincore": 2
+      },
+      "forbidden_doc_ids": [
+        "alex_resume_v1",
+        "alex_resume_v2",
+        "alex_proj_pulseapi",
+        "alex_proj_pulseapi_code",
+        "alex_proj_vectorvault",
+        "alex_proj_pulsestream",
+        "alex_jd_acme",
+        "alex_notes_distributed"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Idempotent ACH/card settlement pipelines"
+    },
+    {
+      "id": "ret-eval-035",
+      "profile_id": "profile_sam",
+      "query": "Does FinCore require PCI-DSS compliance knowledge?",
+      "query_type": "jd_requirement",
+      "expected_doc_ids": [
+        "sam_jd_fincore"
+      ],
+      "relevance_grades": {
+        "sam_jd_fincore": 2
+      },
+      "forbidden_doc_ids": [
+        "alex_resume_v1",
+        "alex_resume_v2",
+        "alex_proj_pulseapi",
+        "alex_proj_pulseapi_code",
+        "alex_proj_vectorvault",
+        "alex_proj_pulsestream",
+        "alex_jd_acme",
+        "alex_notes_distributed"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "PCI-DSS compliance in FinCore JD"
+    },
+    {
+      "id": "ret-eval-036",
+      "profile_id": "profile_alex",
+      "query": "What grace period did you give old keys during rotation?",
+      "query_type": "follow_up",
+      "expected_doc_ids": [
+        "alex_proj_pulseapi"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulseapi": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulseapi",
+      "conversation_history": [
+        {
+          "role": "interviewer",
+          "text": "How did you rotate RS256 JWT keys in PulseAPI?"
+        }
+      ],
+      "notes": "Follow-up: 15-minute dual-key overlap grace period"
+    },
+    {
+      "id": "ret-eval-037",
+      "profile_id": "profile_alex",
+      "query": "And what RRF constant k did you use?",
+      "query_type": "follow_up",
+      "expected_doc_ids": [
+        "alex_proj_vectorvault"
+      ],
+      "relevance_grades": {
+        "alex_proj_vectorvault": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_vectorvault",
+      "conversation_history": [
+        {
+          "role": "interviewer",
+          "text": "How does VectorVault merge lexical and vector rankings?"
+        }
+      ],
+      "notes": "Follow-up: RRF k=60"
+    },
+    {
+      "id": "ret-eval-038",
+      "profile_id": "profile_alex",
+      "query": "What orchestration tool runs those containers?",
+      "query_type": "follow_up",
+      "expected_doc_ids": [
+        "alex_proj_pulsestream"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulsestream": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulsestream",
+      "conversation_history": [
+        {
+          "role": "interviewer",
+          "text": "How is PulseStream packaged?"
+        },
+        {
+          "role": "candidate",
+          "text": "We package the Go ingestion servers in Docker."
+        }
+      ],
+      "notes": "Follow-up: Nomad in PulseStream"
+    },
+    {
+      "id": "ret-eval-039",
+      "profile_id": "profile_alex",
+      "query": "What TTL do you set on those keys in Redis?",
+      "query_type": "follow_up",
+      "expected_doc_ids": [
+        "alex_notes_distributed"
+      ],
+      "relevance_grades": {
+        "alex_notes_distributed": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": [
+        {
+          "role": "interviewer",
+          "text": "How do you implement REST idempotency keys?"
+        }
+      ],
+      "notes": "Follow-up: 24-hour TTL"
+    },
+    {
+      "id": "ret-eval-040",
+      "profile_id": "profile_sam",
+      "query": "Which isolation level did you choose for that?",
+      "query_type": "follow_up",
+      "expected_doc_ids": [
+        "sam_proj_finledger"
+      ],
+      "relevance_grades": {
+        "sam_proj_finledger": 2
+      },
+      "forbidden_doc_ids": [
+        "alex_resume_v1",
+        "alex_resume_v2",
+        "alex_proj_pulseapi",
+        "alex_proj_pulseapi_code",
+        "alex_proj_vectorvault",
+        "alex_proj_pulsestream",
+        "alex_jd_acme",
+        "alex_notes_distributed"
+      ],
+      "expected_project_id": "proj_finledger",
+      "conversation_history": [
+        {
+          "role": "interviewer",
+          "text": "How does FinLedger avoid race conditions in PostgreSQL?"
+        }
+      ],
+      "notes": "Follow-up: SERIALIZABLE"
+    },
+    {
+      "id": "ret-eval-041",
+      "profile_id": "profile_alex",
+      "query": "Which Pulse project uses N-API C++ bindings instead of Go?",
+      "query_type": "similar_project_name",
+      "expected_doc_ids": [
+        "alex_proj_pulseapi"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulseapi": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulseapi",
+      "conversation_history": null,
+      "notes": "PulseAPI uses C++ N-API; PulseStream uses Go"
+    },
+    {
+      "id": "ret-eval-042",
+      "profile_id": "profile_alex",
+      "query": "Where do PulseStream's WebSocket servers terminate TLS?",
+      "query_type": "similar_project_name",
+      "expected_doc_ids": [
+        "alex_proj_pulsestream"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulsestream": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulsestream",
+      "conversation_history": null,
+      "notes": "PulseStream Go WebSocket fan-in servers"
+    },
+    {
+      "id": "ret-eval-043",
+      "profile_id": "profile_alex",
+      "query": "Does PulseAPI or PulseStream use ClickHouse?",
+      "query_type": "similar_project_name",
+      "expected_doc_ids": [
+        "alex_proj_pulsestream"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulsestream": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulsestream",
+      "conversation_history": null,
+      "notes": "ClickHouse is in PulseStream"
+    },
+    {
+      "id": "ret-eval-044",
+      "profile_id": "profile_alex",
+      "query": "Which Pulse project implements JWKS endpoint caching?",
+      "query_type": "similar_project_name",
+      "expected_doc_ids": [
+        "alex_proj_pulseapi"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulseapi": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": "proj_pulseapi",
+      "conversation_history": null,
+      "notes": "JWKS caching is in PulseAPI"
+    },
+    {
+      "id": "ret-eval-045",
+      "profile_id": "profile_alex",
+      "query": "How do you use Python across your projects and work?",
+      "query_type": "ambiguous",
+      "expected_doc_ids": [
+        "alex_proj_vectorvault",
+        "alex_resume_v2",
+        "alex_jd_acme"
+      ],
+      "relevance_grades": {
+        "alex_proj_vectorvault": 2,
+        "alex_resume_v2": 2,
+        "alex_jd_acme": 1
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Python in VectorVault, resume, JD"
+    },
+    {
+      "id": "ret-eval-046",
+      "profile_id": "profile_alex",
+      "query": "Where have you implemented rate limiting or backpressure?",
+      "query_type": "ambiguous",
+      "expected_doc_ids": [
+        "alex_proj_pulseapi",
+        "alex_proj_pulsestream",
+        "alex_jd_acme"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulseapi": 2,
+        "alex_proj_pulsestream": 2,
+        "alex_jd_acme": 1
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Rate limiting in PulseAPI + backpressure in PulseStream"
+    },
+    {
+      "id": "ret-eval-047",
+      "profile_id": "profile_alex",
+      "query": "What experience do you have with Kubernetes?",
+      "query_type": "ambiguous",
+      "expected_doc_ids": [
+        "alex_resume_v2",
+        "alex_jd_acme"
+      ],
+      "relevance_grades": {
+        "alex_resume_v2": 2,
+        "alex_jd_acme": 1
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Kubernetes in resume_v2 and jd_acme"
+    },
+    {
+      "id": "ret-eval-048",
+      "profile_id": "profile_alex",
+      "query": "Tell me about your REST API design and implementation work.",
+      "query_type": "ambiguous",
+      "expected_doc_ids": [
+        "alex_proj_pulseapi",
+        "alex_notes_distributed",
+        "alex_proj_vectorvault"
+      ],
+      "relevance_grades": {
+        "alex_proj_pulseapi": 2,
+        "alex_notes_distributed": 2,
+        "alex_proj_vectorvault": 1
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "REST in PulseAPI, notes, and VectorVault"
+    },
+    {
+      "id": "ret-eval-049",
+      "profile_id": "profile_alex",
+      "query": "How did you implement GraphQL Federation with Apollo Router?",
+      "query_type": "no_answer",
+      "expected_doc_ids": [],
+      "relevance_grades": {},
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "No GraphQL Federation or Apollo Router in corpus"
+    },
+    {
+      "id": "ret-eval-050",
+      "profile_id": "profile_alex",
+      "query": "What Snowflake warehouse clustering keys did you configure?",
+      "query_type": "no_answer",
+      "expected_doc_ids": [],
+      "relevance_grades": {},
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "No Snowflake in corpus"
+    },
+    {
+      "id": "ret-eval-051",
+      "profile_id": "profile_alex",
+      "query": "How did you build iOS SwiftUI offline sync with CoreData?",
+      "query_type": "no_answer",
+      "expected_doc_ids": [],
+      "relevance_grades": {},
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "No SwiftUI or CoreData in corpus"
+    },
+    {
+      "id": "ret-eval-052",
+      "profile_id": "profile_alex",
+      "query": "What Spark Structured Streaming watermark interval did you choose?",
+      "query_type": "no_answer",
+      "expected_doc_ids": [],
+      "relevance_grades": {},
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "No Apache Spark in corpus"
+    },
+    {
+      "id": "ret-eval-053",
+      "profile_id": "profile_sam",
+      "query": "How did you train XGBoost fraud models in PyTorch?",
+      "query_type": "no_answer",
+      "expected_doc_ids": [],
+      "relevance_grades": {},
+      "forbidden_doc_ids": [
+        "alex_resume_v1",
+        "alex_resume_v2",
+        "alex_proj_pulseapi",
+        "alex_proj_pulseapi_code",
+        "alex_proj_vectorvault",
+        "alex_proj_pulsestream",
+        "alex_jd_acme",
+        "alex_notes_distributed"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "No XGBoost or PyTorch in Sam's corpus"
+    },
+    {
+      "id": "ret-eval-054",
+      "profile_id": "profile_alex",
+      "query": "In Alex's latest resume, what is his current role at CloudScale Inc.?",
+      "query_type": "conflicting_version",
+      "expected_doc_ids": [
+        "alex_resume_v2"
+      ],
+      "relevance_grades": {
+        "alex_resume_v2": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore",
+        "alex_resume_v1"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Latest resume v2 says Senior Backend Engineer (2023 - Present)"
+    },
+    {
+      "id": "ret-eval-055",
+      "profile_id": "profile_alex",
+      "query": "What is the current peak RPS listed on Alex's updated 2025 resume?",
+      "query_type": "conflicting_version",
+      "expected_doc_ids": [
+        "alex_resume_v2"
+      ],
+      "relevance_grades": {
+        "alex_resume_v2": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore",
+        "alex_resume_v1"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "45,000 RPS in v2 vs 12,000 RPS in v1"
+    },
+    {
+      "id": "ret-eval-056",
+      "profile_id": "profile_alex",
+      "query": "Which database replaced or joined Express/MySQL in Alex's 2025 resume?",
+      "query_type": "conflicting_version",
+      "expected_doc_ids": [
+        "alex_resume_v2"
+      ],
+      "relevance_grades": {
+        "alex_resume_v2": 2
+      },
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore",
+        "alex_resume_v1"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "v2 lists MongoDB, Redis, PostgreSQL, SQLite FTS5"
+    },
+    {
+      "id": "ret-eval-057",
+      "profile_id": "profile_alex",
+      "query": "How does PayFlow's FinLedger use Debezium and Envoy sidecars?",
+      "query_type": "cross_profile_isolation",
+      "expected_doc_ids": [],
+      "relevance_grades": {},
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Sam's FinLedger must never leak into profile_alex"
+    },
+    {
+      "id": "ret-eval-058",
+      "profile_id": "profile_alex",
+      "query": "What are the FinCore Staff Payments Infrastructure Engineer requirements?",
+      "query_type": "cross_profile_isolation",
+      "expected_doc_ids": [],
+      "relevance_grades": {},
+      "forbidden_doc_ids": [
+        "sam_resume_v1",
+        "sam_proj_finledger",
+        "sam_jd_fincore"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Sam's JD must never leak into profile_alex"
+    },
+    {
+      "id": "ret-eval-059",
+      "profile_id": "profile_sam",
+      "query": "How does VectorVault's RRF ranker merge SQLite FTS5 and HNSW results?",
+      "query_type": "cross_profile_isolation",
+      "expected_doc_ids": [],
+      "relevance_grades": {},
+      "forbidden_doc_ids": [
+        "alex_resume_v1",
+        "alex_resume_v2",
+        "alex_proj_pulseapi",
+        "alex_proj_pulseapi_code",
+        "alex_proj_vectorvault",
+        "alex_proj_pulsestream",
+        "alex_jd_acme",
+        "alex_notes_distributed"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Alex's VectorVault must never leak into profile_sam"
+    },
+    {
+      "id": "ret-eval-060",
+      "profile_id": "profile_sam",
+      "query": "What C++20 latency improvement did Alex Rivera achieve at CloudScale?",
+      "query_type": "cross_profile_isolation",
+      "expected_doc_ids": [],
+      "relevance_grades": {},
+      "forbidden_doc_ids": [
+        "alex_resume_v1",
+        "alex_resume_v2",
+        "alex_proj_pulseapi",
+        "alex_proj_pulseapi_code",
+        "alex_proj_vectorvault",
+        "alex_proj_pulsestream",
+        "alex_jd_acme",
+        "alex_notes_distributed"
+      ],
+      "expected_project_id": null,
+      "conversation_history": null,
+      "notes": "Alex's resume must never leak into profile_sam"
+    }
+  ]
+}

@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
+import KnowledgePanel from "./KnowledgePanel";
 
 type Mode = "Technical" | "Coding" | "HR" | "Offline";
 type AudioSourceMode = "mic_only" | "system_only" | "both";
@@ -161,6 +162,7 @@ export default function App() {
   const [alwaysOnTop, setAlwaysOnTop] = useState(true);
   const [consentGranted, setConsentGranted] = useState(false);
   const [showKeys, setShowKeys] = useState(false);
+  const [activeTab, setActiveTab] = useState<"live" | "knowledge">("live");
   const [selectedProvider, setSelectedProvider] = useState("deepgram");
   const [apiKeyInput, setApiKeyInput] = useState("");
   const [configured, setConfigured] = useState<ProviderStatus[]>([]);
@@ -593,6 +595,12 @@ export default function App() {
         </div>
         <div style={{ display: "flex", gap: 6 }}>
           <button
+            onClick={() => setActiveTab((t) => (t === "live" ? "knowledge" : "live"))}
+            className={activeTab === "knowledge" ? "active" : ""}
+          >
+            {activeTab === "knowledge" ? "Live View" : "Knowledge"}
+          </button>
+          <button
             onClick={toggleAlwaysOnTop}
             className={alwaysOnTop ? "active" : ""}
           >
@@ -628,7 +636,11 @@ export default function App() {
         </button>
       </div>
 
-      {!consentGranted && (
+      {activeTab === "knowledge" && sidecar ? (
+        <KnowledgePanel sidecarPort={sidecar.port} sidecarToken={sidecar.token} />
+      ) : null}
+
+      {activeTab === "live" && !consentGranted && (
         <div className="card">
           <div
             style={{
