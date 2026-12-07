@@ -12,6 +12,7 @@ from app.auth import BearerAuthMiddleware, authenticate_websocket
 from app.audio.capture import list_wasapi_devices
 from app.rag.router import router as knowledge_router
 from app.llm.api import router as answer_router
+from app.offline.router import router as offline_router
 from app.session.manager import (
     ConsentRequiredError,
     DuplicateSessionError,
@@ -46,6 +47,7 @@ def create_app(session_manager: Optional[SessionManager] = None) -> FastAPI:
     app.add_middleware(BearerAuthMiddleware)
     app.include_router(knowledge_router)
     app.include_router(answer_router)
+    app.include_router(offline_router)
     manager = session_manager or SessionManager()
     app.state.session_manager = manager
 
