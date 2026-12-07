@@ -11,6 +11,7 @@ import {
   Trash2,
 } from "lucide-react";
 import KnowledgePanel from "./KnowledgePanel";
+import { AnswerPanel } from "./AnswerPanel";
 
 type Mode = "Technical" | "Coding" | "HR" | "Offline";
 type AudioSourceMode = "mic_only" | "system_only" | "both";
@@ -637,7 +638,10 @@ export default function App() {
       </div>
 
       {activeTab === "knowledge" && sidecar ? (
-        <KnowledgePanel sidecarPort={sidecar.port} sidecarToken={sidecar.token} />
+        <>
+          <AnswerPanel sidecarUrl={`http://127.0.0.1:${sidecar.port}`} authToken={sidecar.token} />
+          <KnowledgePanel sidecarPort={sidecar.port} sidecarToken={sidecar.token} />
+        </>
       ) : null}
 
       {activeTab === "live" && !consentGranted && (
