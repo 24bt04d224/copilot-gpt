@@ -253,7 +253,7 @@ def test_real_10s_live_wasapi_wall_clock_stability():
         pytest.skip("No WASAPI devices available on host")
 
     mic_dev = next((d for d in devices if not d.is_loopback and "Microphone Array" in d.name), defaults.mic)
-    sys_dev = next(
+    sys_dev = defaults.system or next(
         (d for d in devices if d.is_loopback and "Speakers (Realtek(R) Audio) [Loopback]" in d.name),
         defaults.system,
     )

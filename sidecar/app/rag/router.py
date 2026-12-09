@@ -153,6 +153,12 @@ async def upload_document(payload: DocumentUploadPayload) -> dict[str, Any]:
     vecs = get_embedder().embed_texts([c.text for c in chunks]) if chunks else []
     facts = parse_resume_facts(text, payload.filename)["facts"] if payload.doc_type == DocumentType.RESUME else None
     stored = db.store_document(rec, chunks, embeddings=vecs, resume_facts=facts)
+    try:
+        from app.llm.api import get_pipeline
+
+        get_pipeline().cache.invalidate_profile(payload.profile_id)
+    except Exception:
+        pass
     out = asdict(stored)
     out["doc_type"] = stored.doc_type.value
     return {"duplicate": False, "document": out}
@@ -164,6 +170,12 @@ async def delete_document(doc_id: str, profile_id: str) -> dict[str, Any]:
     deleted = db.delete_document(profile_id, doc_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Document not found")
+    try:
+        from app.llm.api import get_pipeline
+
+        get_pipeline().cache.invalidate_profile(profile_id)
+    except Exception:
+        pass
     return {"deleted": True, "doc_id": doc_id}
 
 

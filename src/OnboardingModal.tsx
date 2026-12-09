@@ -6,13 +6,13 @@ export interface OnboardingModalProps {
 }
 
 const STEPS = [
-  "1. Choose Practice or Authorized Live mode.",
-  "2. Select your microphone or system audio source.",
-  "3. Review local-first privacy & explicit audio consent.",
-  "4. Select Groq, Cerebras, Gemini, or Offline mode.",
-  "5. Configure API credentials in Windows Credential Manager (optional).",
-  "6. Import your resume or project docs in Knowledge (optional).",
-  "7. Start your first practice session.",
+  "1. Choose Cloud, Hybrid, or Offline mode on your Dashboard.",
+  "2. Select your microphone or Windows WASAPI loopback audio source.",
+  "3. Grant explicit audio consent before starting any live capture session.",
+  "4. Enter your free-tier Deepgram (STT) and Groq (LLM) API keys under Providers.",
+  "5. Optionally enable Cerebras or Gemini (opt-in required for personal data).",
+  "6. Optionally import your resume & project docs in the Knowledge tab.",
+  "7. Start a Practice Session and type or speak an interview question!",
 ];
 
 export const OnboardingModal: React.FC<OnboardingModalProps> = ({ open, onClose }) => {
@@ -20,38 +20,29 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ open, onClose 
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-900 p-5 text-slate-100 shadow-2xl">
-        <div className="flex items-center justify-between">
-          <h3 className="text-sm font-semibold text-white">First-Run Setup ({step + 1}/{STEPS.length})</h3>
-          <button type="button" onClick={onClose} className="text-xs text-slate-400 hover:text-white">
+    <div className="modal-backdrop">
+      <div className="modal-panel">
+        <div className="section-header">
+          <strong style={{ fontSize: 14 }}>First-Run Setup ({step + 1}/{STEPS.length})</strong>
+          <button type="button" onClick={onClose}>
             Skip
           </button>
         </div>
-        <p className="mt-3 text-sm text-slate-200">{STEPS[step]}</p>
-        <div className="mt-5 flex justify-between">
+        <p style={{ fontSize: 13, lineHeight: 1.5, margin: "10px 0" }}>{STEPS[step]}</p>
+        <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14 }}>
           <button
             type="button"
             disabled={step === 0}
             onClick={() => setStep((s) => Math.max(0, s - 1))}
-            className="rounded border border-slate-700 px-3 py-1 text-xs disabled:opacity-40"
           >
             Back
           </button>
           {step < STEPS.length - 1 ? (
-            <button
-              type="button"
-              onClick={() => setStep((s) => s + 1)}
-              className="rounded bg-sky-600 px-3 py-1 text-xs font-medium text-white"
-            >
+            <button type="button" className="active" onClick={() => setStep((s) => s + 1)}>
               Next
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded bg-emerald-600 px-3 py-1 text-xs font-medium text-white"
-            >
+            <button type="button" className="active" onClick={onClose}>
               Finish
             </button>
           )}

@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 export interface AnswerSource {
   title?: string;
   source?: string;
   snippet?: string;
+  score?: number;
 }
 
 export interface AnswerPanelProps {
@@ -16,33 +17,58 @@ export interface AnswerPanelProps {
 export const AnswerPanel: React.FC<AnswerPanelProps> = ({
   sidecarUrl,
   authToken,
-  activeProfileId,
+  activeProfileId = "default_profile",
   detectedQuestion = "",
 }) => {
   const [question, setQuestion] = useState(detectedQuestion);
-  const [mode, setMode] = useState<"technical" | "coding" | "hr" | "system_design">("technical");
+  const [mode, setMode] = useState<"technical" | "coding" | "hr" | "behavioral" | "system_design">("technical");
   const [length, setLength] = useState<"quick" | "standard" | "detailed">("standard");
   const [provider, setProvider] = useState<string>("auto");
   const [practiceMode, setPracticeMode] = useState(false);
   const [answer, setAnswer] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [showLatencyDetails, setShowLatencyDetails] = useState(false);
   const [meta, setMeta] = useState<{
     provider?: string;
     model?: string;
     ttftMs?: number;
+    firstSentenceMs?: number;
     totalMs?: number;
+    retrievalMs?: number;
     cached?: boolean;
   }>({});
   const [sources, setSources] = useState<AnswerSource[]>([]);
+  const abortRef = useRef<AbortController | null>(null);
 
-  const handleGenerate = async () => {
-    if (!question.trim()) return;
+  useEffect(() => {
+    if (detectedQuestion.trim()) {
+      setQuestion(detectedQuestion);
+    }
+  }, [detectedQuestion]);
+
+  const handleGenerate = async (overrideQuestion?: string) => {
+    const qText = (overrideQuestion ?? question).trim();
+    if (!qText) return;
+    if (abortRef.current) {
+      abortRef.current.abort();
+    }
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+
     setLoading(true);
     setError(null);
+    setCopied(false);
     setAnswer("");
+    setSources([]);
+    const t0 = performance.now();
+    let firstSentMs: number | undefined;
+    let firstTokMs: number | undefined;
+    let accText = "";
+
     try {
-      const resp = await fetch(`${sidecarUrl}/api/answer/generate`, {
+      const resp = await fetch(`${sidecarUrl}/api/answer/stream`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -50,36 +76,93 @@ export const AnswerPanel: React.FC<AnswerPanelProps> = ({
         },
         body: JSON.stringify({
           session_id: "desktop",
-          question: question.trim(),
+          question: qText,
           mode,
           length,
           profile_id: activeProfileId || null,
           preferred_provider: provider === "auto" ? null : provider,
         }),
+        signal: ctrl.signal,
       });
-      if (!resp.ok) {
+
+      if (!resp.ok || !resp.body) {
         const txt = await resp.text();
         throw new Error(txt || `HTTP ${resp.status}`);
       }
-      const data = await resp.json();
-      const res = data.result || {};
-      setAnswer(res.text || "");
-      setMeta({
-        provider: res.provider,
-        model: res.model,
-        ttftMs: res.ttft_ms,
-        totalMs: res.total_ms,
-        cached: res.cached,
-      });
-      setSources(res.sources || []);
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() ?? "";
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line.startsWith("data:")) continue;
+          const jsonStr = line.slice(5).trim();
+          if (!jsonStr) continue;
+          try {
+            const ev = JSON.parse(jsonStr);
+            if (ev.type === "context_ready") {
+              setSources(ev.sources || []);
+              setMeta((m) => ({ ...m, retrievalMs: ev.retrieval_ms }));
+            } else if (ev.type === "provider_selected") {
+              setMeta((m) => ({ ...m, provider: ev.provider_id, model: ev.model_id }));
+            } else if (ev.type === "answer_delta" && ev.delta) {
+              if (firstTokMs === undefined) {
+                firstTokMs = performance.now() - t0;
+              }
+              accText += String(ev.delta);
+              if (firstSentMs === undefined && /[.!?]\s/.test(accText)) {
+                firstSentMs = performance.now() - t0;
+              }
+              setAnswer(accText);
+              setMeta((m) => ({
+                ...m,
+                ttftMs: firstTokMs,
+                firstSentenceMs: firstSentMs,
+              }));
+            } else if (ev.type === "answer_completed") {
+              setAnswer(ev.text || accText);
+              setMeta((m) => ({
+                ...m,
+                provider: ev.provider_id || m.provider,
+                model: ev.model_id || m.model,
+                ttftMs: typeof ev.ttft_ms === "number" ? ev.ttft_ms : firstTokMs,
+                firstSentenceMs: firstSentMs,
+                totalMs: typeof ev.total_ms === "number" ? ev.total_ms : performance.now() - t0,
+                cached: Boolean(ev.cached),
+              }));
+              if (Array.isArray(ev.sources)) {
+                setSources(ev.sources);
+              }
+            } else if (ev.type === "answer_error") {
+              throw new Error(ev.message || "Provider generation failed");
+            }
+          } catch (parseErr) {
+            if (parseErr instanceof Error && parseErr.message !== "Unexpected end of JSON input") {
+              throw parseErr;
+            }
+          }
+        }
+      }
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : String(err));
+      if ((err as { name?: string })?.name === "AbortError") {
+        setError("Generation cancelled.");
+      } else {
+        setError(err instanceof Error ? err.message : String(err));
+      }
     } finally {
       setLoading(false);
     }
   };
 
   const handleCancel = async () => {
+    abortRef.current?.abort();
     try {
       await fetch(`${sidecarUrl}/api/answer/cancel/desktop`, {
         method: "POST",
@@ -91,31 +174,31 @@ export const AnswerPanel: React.FC<AnswerPanelProps> = ({
   };
 
   return (
-    <section className="rounded-lg border border-slate-700 bg-slate-900/80 p-4 text-slate-100">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold tracking-wide text-slate-200">
-          AI Answer Engine {practiceMode ? "(Practice)" : "(Live)"}
-        </h2>
-        <label className="flex items-center gap-1.5 text-xs text-slate-300">
+    <section className="card">
+      <div className="section-header">
+        <strong style={{ fontSize: 13 }}>
+          AI Answer Engine {practiceMode ? "(Practice Mode)" : "(Live Assistant)"}
+        </strong>
+        <label style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 11, cursor: "pointer" }}>
           <input
             type="checkbox"
             checked={practiceMode}
             onChange={(e) => setPracticeMode(e.target.checked)}
           />
-          Practice Mode
+          Practice Session
         </label>
       </div>
 
-      <div className="mb-3 flex flex-wrap gap-2">
+      <div className="modes" style={{ marginBottom: 8 }}>
         <select
           aria-label="Answer mode"
           value={mode}
           onChange={(e) => setMode(e.target.value as typeof mode)}
-          className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-xs"
         >
           <option value="technical">Technical</option>
           <option value="coding">Coding</option>
-          <option value="hr">HR / Behavioral</option>
+          <option value="behavioral">Behavioral (STAR)</option>
+          <option value="hr">HR</option>
           <option value="system_design">System Design</option>
         </select>
 
@@ -123,82 +206,79 @@ export const AnswerPanel: React.FC<AnswerPanelProps> = ({
           aria-label="Answer length"
           value={length}
           onChange={(e) => setLength(e.target.value as typeof length)}
-          className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-xs"
         >
-          <option value="quick">Quick (20-40w)</option>
-          <option value="standard">Standard (60-100w)</option>
-          <option value="detailed">Detailed (120-200w)</option>
+          <option value="quick">Quick (20–40w)</option>
+          <option value="standard">Standard (60–100w)</option>
+          <option value="detailed">Detailed (120–200w)</option>
         </select>
 
         <select
           aria-label="Provider"
           value={provider}
           onChange={(e) => setProvider(e.target.value)}
-          className="rounded border border-slate-700 bg-slate-800 px-2 py-1 text-xs"
         >
-          <option value="auto">Auto Router</option>
+          <option value="auto">Auto Router (Groq first)</option>
           <option value="groq">Groq</option>
           <option value="cerebras">Cerebras (Opt-in)</option>
           <option value="gemini">Gemini (Opt-in)</option>
         </select>
       </div>
 
-      <div className="mb-3 flex gap-2">
+      <div className="key-row">
         <input
           type="text"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
-          placeholder="Enter or edit interview question..."
-          className="flex-1 rounded border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm"
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !loading) handleGenerate();
+          }}
+          placeholder="Enter or edit interview question (press Enter to generate)..."
+          style={{ flex: 1 }}
         />
         {loading ? (
-          <button
-            type="button"
-            onClick={handleCancel}
-            className="rounded bg-rose-600 px-3 py-1.5 text-xs font-medium text-white"
-          >
+          <button type="button" className="danger" onClick={handleCancel}>
             Cancel
           </button>
         ) : (
-          <button
-            type="button"
-            onClick={handleGenerate}
-            className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white"
-          >
+          <button type="button" className="active" onClick={() => handleGenerate()}>
             Generate
           </button>
         )}
       </div>
 
       {error && (
-        <div className="mb-2 rounded border border-rose-700 bg-rose-950/60 p-2 text-xs text-rose-200">
-          {error}
+        <div className="banner error" style={{ marginTop: 8 }}>
+          <span>{error}</span>
         </div>
       )}
 
       {answer && (
-        <div className="rounded border border-slate-700 bg-slate-950 p-3 text-sm leading-relaxed">
-          <p className="whitespace-pre-wrap">{answer}</p>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-2 text-[11px] text-slate-400">
+        <div className="answer-box">
+          <div>{answer}</div>
+          <div className="answer-footer">
             <span>
               {meta.provider || "-"} / {meta.model || "-"}
-              {meta.cached ? " (cache hit)" : ""}
+              {meta.cached ? " · Cache Hit" : ""}
               {typeof meta.ttftMs === "number" ? ` · TTFT ${meta.ttftMs.toFixed(0)}ms` : ""}
               {typeof meta.totalMs === "number" ? ` · Total ${meta.totalMs.toFixed(0)}ms` : ""}
             </span>
-            <div className="flex gap-2">
+            <div style={{ display: "flex", gap: 6 }}>
               <button
                 type="button"
-                onClick={() => navigator.clipboard?.writeText(answer)}
-                className="rounded bg-slate-800 px-2 py-0.5 hover:bg-slate-700"
+                onClick={() => setShowLatencyDetails((v) => !v)}
               >
-                Copy
+                {showLatencyDetails ? "Hide Timing" : "Timing"}
               </button>
               <button
                 type="button"
-                onClick={handleGenerate}
-                className="rounded bg-slate-800 px-2 py-0.5 hover:bg-slate-700"
+                onClick={() => {
+                  navigator.clipboard?.writeText(answer);
+                  setCopied(true);
+                }}
               >
+                {copied ? "Copied" : "Copy"}
+              </button>
+              <button type="button" onClick={() => handleGenerate()}>
                 Regenerate
               </button>
               <button
@@ -206,16 +286,26 @@ export const AnswerPanel: React.FC<AnswerPanelProps> = ({
                 onClick={() => {
                   setAnswer("");
                   setSources([]);
+                  setCopied(false);
                 }}
-                className="rounded bg-slate-800 px-2 py-0.5 hover:bg-slate-700"
               >
                 Clear
               </button>
             </div>
           </div>
+
+          {showLatencyDetails && (
+            <div className="small-note">
+              Retrieval: {typeof meta.retrievalMs === "number" ? `${meta.retrievalMs.toFixed(2)} ms` : "0 ms"} |
+              TTFT: {typeof meta.ttftMs === "number" ? `${meta.ttftMs.toFixed(1)} ms` : "-"} |
+              1st Sentence: {typeof meta.firstSentenceMs === "number" ? `${meta.firstSentenceMs.toFixed(1)} ms` : "-"} |
+              Complete: {typeof meta.totalMs === "number" ? `${meta.totalMs.toFixed(1)} ms` : "-"}
+            </div>
+          )}
+
           {sources.length > 0 && (
-            <div className="mt-2 text-[11px] text-slate-400">
-              Sources: {sources.map((s, i) => s.title || s.source || `Doc ${i + 1}`).join(", ")}
+            <div className="small-note">
+              Sources: {sources.map((s, i) => s.title || s.source || `Doc ${i + 1}`).join(" · ")}
             </div>
           )}
         </div>

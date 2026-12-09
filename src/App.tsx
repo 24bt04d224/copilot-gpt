@@ -4,7 +4,6 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   Activity,
   AlertTriangle,
-  KeyRound,
   Mic,
   Pin,
   ShieldCheck,
@@ -12,6 +11,9 @@ import {
 } from "lucide-react";
 import KnowledgePanel from "./KnowledgePanel";
 import { AnswerPanel } from "./AnswerPanel";
+import { DashboardPanel } from "./DashboardPanel";
+import { ProvidersPanel } from "./ProvidersPanel";
+import { OnboardingModal } from "./OnboardingModal";
 
 type Mode = "Technical" | "Coding" | "HR" | "Offline";
 type AudioSourceMode = "mic_only" | "system_only" | "both";
@@ -110,14 +112,6 @@ interface StreamPayload {
   };
 }
 
-const PROVIDERS = [
-  { id: "deepgram", label: "Deepgram ($200 free, no card; mip_opt_out=true)" },
-  { id: "assemblyai", label: "AssemblyAI ($50 free, no card)" },
-  { id: "groq", label: "Groq (Permanent free tier, no card, zero training)" },
-  { id: "cerebras", label: "Cerebras (Requires credit card; 30-day $5 promo)" },
-  { id: "gemini", label: "Gemini (Opt-in: Free tier trains on inputs/outputs)" },
-];
-
 const STT_PROVIDERS: { id: STTProviderOption; label: string }[] = [
   { id: "deepgram_nova3", label: "Deepgram Nova-3" },
   { id: "deepgram_flux", label: "Deepgram Flux" },
@@ -162,10 +156,12 @@ export default function App() {
   const [mode, setMode] = useState<Mode>("Technical");
   const [alwaysOnTop, setAlwaysOnTop] = useState(true);
   const [consentGranted, setConsentGranted] = useState(false);
-  const [showKeys, setShowKeys] = useState(false);
-  const [activeTab, setActiveTab] = useState<"live" | "knowledge">("live");
-  const [selectedProvider, setSelectedProvider] = useState("deepgram");
-  const [apiKeyInput, setApiKeyInput] = useState("");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "practice" | "knowledge" | "providers">("practice");
+  const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem("copilot_theme") === "light" ? "light" : "dark"));
+  const [compactMode, setCompactMode] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem("copilot_onboarded"));
+  const [operatingMode, setOperatingMode] = useState<"cloud" | "hybrid" | "offline">("cloud");
+  const [offlineReady, setOfflineReady] = useState(false);
   const [configured, setConfigured] = useState<ProviderStatus[]>([]);
   const [sidecar, setSidecar] = useState<SidecarInfo | null>(null);
   const [resources, setResources] = useState<ResourceStatus | null>(null);
@@ -179,7 +175,7 @@ export default function App() {
   const [sttProvider, setSttProvider] =
     useState<STTProviderOption>("deepgram_nova3");
   const [approvedFallback, setApprovedFallback] = useState(true);
-  const [rnnoiseEnabled, setRnnoiseEnabled] = useState(true);
+  const [rnnoiseEnabled, setRnnoiseEnabled] = useState(false);
   const [mockMode, setMockMode] = useState(false);
 
   // P01-D live session telemetry & transcript state
@@ -224,6 +220,11 @@ export default function App() {
     sessionState === "Reconnecting";
 
   useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+    localStorage.setItem("copilot_theme", theme);
+  }, [theme]);
+
+  useEffect(() => {
     (async () => {
       try {
         const info = await invoke<SidecarInfo>("get_sidecar_info");
@@ -238,6 +239,12 @@ export default function App() {
           return;
         }
 
+        try {
+          await invoke("sync_credentials_to_sidecar");
+        } catch {
+          /* ignore if unavailable */
+        }
+
         const headers = { Authorization: `Bearer ${info.token}` };
         const base = `http://127.0.0.1:${info.port}`;
         for (let i = 0; i < 10; i++) {
@@ -249,6 +256,14 @@ export default function App() {
               if (devRes.ok) {
                 const data = await devRes.json();
                 setDevices(data.devices ?? []);
+              }
+              const offRes = await fetch(`${base}/api/offline/status`, { headers });
+              if (offRes.ok) {
+                const offData = await offRes.json();
+                setOfflineReady(Boolean(offData.offline_ready));
+                if (offData.mode === "cloud" || offData.mode === "hybrid" || offData.mode === "offline") {
+                  setOperatingMode(offData.mode);
+                }
               }
               setStatusMsg("Sidecar authenticated & ready");
               return;
@@ -292,13 +307,17 @@ export default function App() {
     }
   };
 
-  const handleSaveKey = async () => {
-    if (!apiKeyInput.trim()) return;
+  const saveAndSyncKey = async (provider: string, apiKey: string) => {
+    if (!apiKey.trim()) return;
     await invoke("store_api_key", {
-      provider: selectedProvider,
-      apiKey: apiKeyInput,
+      provider,
+      apiKey,
     });
-    setApiKeyInput("");
+    try {
+      await invoke("sync_credentials_to_sidecar");
+    } catch {
+      /* ignore */
+    }
     setConfigured(
       await invoke<ProviderStatus[]>("list_configured_providers")
     );
@@ -306,9 +325,35 @@ export default function App() {
 
   const handleDeleteKey = async (provider: string) => {
     await invoke("delete_api_key", { provider });
+    try {
+      await invoke("sync_credentials_to_sidecar");
+    } catch {
+      /* ignore */
+    }
     setConfigured(
       await invoke<ProviderStatus[]>("list_configured_providers")
     );
+  };
+
+  const handleChangeOperatingMode = async (nextMode: "cloud" | "hybrid" | "offline") => {
+    setOperatingMode(nextMode);
+    if (!sidecar) return;
+    try {
+      const res = await fetch(`http://127.0.0.1:${sidecar.port}/api/offline/mode`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${sidecar.token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ mode: nextMode }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setOfflineReady(Boolean(data.offline_ready));
+      }
+    } catch {
+      /* ignore */
+    }
   };
 
   const handleClearTranscript = () => {
@@ -583,9 +628,16 @@ export default function App() {
   const stateBadgeClass = sessionState.toLowerCase();
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${compactMode ? "compact" : ""}`}>
+      <OnboardingModal
+        open={showOnboarding}
+        onClose={() => {
+          localStorage.setItem("copilot_onboarded", "1");
+          setShowOnboarding(false);
+        }}
+      />
       <div className="topbar">
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <div className={`badge ${stateBadgeClass}`}>
             <Mic size={14} />
             {sessionState.toUpperCase()}
@@ -594,380 +646,390 @@ export default function App() {
             {mockMode ? "MOCK / TEST" : "LIVE PROVIDER"}
           </div>
         </div>
-        <div style={{ display: "flex", gap: 6 }}>
+        <div className="nav-tabs">
           <button
-            onClick={() => setActiveTab((t) => (t === "live" ? "knowledge" : "live"))}
+            onClick={() => setActiveTab("dashboard")}
+            className={activeTab === "dashboard" ? "active" : ""}
+          >
+            Dashboard
+          </button>
+          <button
+            onClick={() => setActiveTab("practice")}
+            className={activeTab === "practice" ? "active" : ""}
+          >
+            Practice
+          </button>
+          <button
+            onClick={() => setActiveTab("knowledge")}
             className={activeTab === "knowledge" ? "active" : ""}
           >
-            {activeTab === "knowledge" ? "Live View" : "Knowledge"}
+            Knowledge
+          </button>
+          <button
+            onClick={() => setActiveTab("providers")}
+            className={activeTab === "providers" ? "active" : ""}
+          >
+            Providers ({configured.length})
+          </button>
+          <button onClick={() => setCompactMode((v) => !v)} className={compactMode ? "active" : ""}>
+            {compactMode ? "Normal" : "Compact"}
+          </button>
+          <button onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}>
+            {theme === "dark" ? "Light" : "Dark"}
           </button>
           <button
             onClick={toggleAlwaysOnTop}
             className={alwaysOnTop ? "active" : ""}
           >
-            <Pin size={12} /> {alwaysOnTop ? "Pinned" : "Unpinned"}
-          </button>
-          <button onClick={() => setShowKeys((s) => !s)}>
-            <KeyRound size={12} /> Keys ({configured.length})
+            <Pin size={12} /> {alwaysOnTop ? "Pinned" : "Pin"}
           </button>
         </div>
       </div>
 
-      <div className="card modes">
-        {(["Technical", "Coding", "HR", "Offline"] as Mode[]).map((m) => (
-          <button
-            key={m}
-            className={mode === m ? "active" : ""}
-            onClick={() => setMode(m)}
-          >
-            {m}
-          </button>
-        ))}
-        <button
-          style={{ marginLeft: "auto" }}
-          className={isSessionActive ? "danger" : "active"}
-          onClick={isSessionActive ? handleStopSession : handleStartSession}
-          disabled={!consentGranted || sessionState === "Starting"}
-        >
-          {sessionState === "Starting"
-            ? "Starting..."
-            : isSessionActive
-              ? "Stop Session"
-              : "Start Authorized Session"}
-        </button>
-      </div>
+      {activeTab === "dashboard" && (
+        <DashboardPanel
+          operatingMode={operatingMode}
+          onChangeMode={handleChangeOperatingMode}
+          onQuickStart={() => setActiveTab("practice")}
+          onOpenOnboarding={() => setShowOnboarding(true)}
+          sidecarReady={Boolean(sidecar?.running)}
+          consentGranted={consentGranted}
+          offlineReady={offlineReady}
+          availableRamMb={resources?.available_ram_mb}
+          configuredCount={configured.length}
+        />
+      )}
 
-      {activeTab === "knowledge" && sidecar ? (
-        <>
-          <AnswerPanel sidecarUrl={`http://127.0.0.1:${sidecar.port}`} authToken={sidecar.token} />
-          <KnowledgePanel sidecarPort={sidecar.port} sidecarToken={sidecar.token} />
-        </>
+      {activeTab === "providers" && sidecar ? (
+        <ProvidersPanel
+          sidecarUrl={`http://127.0.0.1:${sidecar.port}`}
+          authToken={sidecar.token}
+          configuredProviders={configured}
+          onSaveKey={saveAndSyncKey}
+          onDeleteKey={handleDeleteKey}
+        />
       ) : null}
 
-      {activeTab === "live" && !consentGranted && (
-        <div className="card">
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-              fontWeight: 600,
-            }}
-          >
-            <ShieldCheck size={16} color="#4ade80" /> Transparent Audio Consent
-            Required
-          </div>
-          <p className="small-note">
-            This assistant captures local microphone and Windows WASAPI system
-            audio only while activated by you, for mock interviews or authorized
-            live interviews. Use headphones to prevent speaker-to-mic echo.
-          </p>
-          <button className="active" onClick={() => setConsentGranted(true)}>
-            I Consent — Enable Capture Controls
-          </button>
-        </div>
-      )}
+      {activeTab === "knowledge" && sidecar ? (
+        <KnowledgePanel sidecarPort={sidecar.port} sidecarToken={sidecar.token} />
+      ) : null}
 
-      {showKeys && (
-        <div className="card">
-          <div style={{ fontWeight: 600, fontSize: 13 }}>
-            Windows Credential Manager (BYOK)
-          </div>
-          <div className="key-row">
-            <select
-              value={selectedProvider}
-              onChange={(e) => setSelectedProvider(e.target.value)}
-              style={{ flex: 1 }}
+      {activeTab === "practice" && (
+        <>
+          <div className="card modes">
+            {(["Technical", "Coding", "HR", "Offline"] as Mode[]).map((m) => (
+              <button
+                key={m}
+                className={mode === m ? "active" : ""}
+                onClick={() => setMode(m)}
+              >
+                {m}
+              </button>
+            ))}
+            <button
+              style={{ marginLeft: "auto" }}
+              className={isSessionActive ? "danger" : "active"}
+              onClick={isSessionActive ? handleStopSession : handleStartSession}
+              disabled={!consentGranted || sessionState === "Starting"}
             >
-              {PROVIDERS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="key-row">
-            <input
-              type="password"
-              placeholder="Paste API key (stored in Windows Credential Manager)"
-              value={apiKeyInput}
-              onChange={(e) => setApiKeyInput(e.target.value)}
-              style={{ flex: 1 }}
-            />
-            <button className="active" onClick={handleSaveKey}>
-              Save
+              {sessionState === "Starting"
+                ? "Starting..."
+                : isSessionActive
+                  ? "Stop Session"
+                  : "Start Authorized Session"}
             </button>
           </div>
-          {configured.length > 0 && (
-            <div className="modes" style={{ marginTop: 8 }}>
-              {configured.map((p) => (
-                <button
-                  key={p.provider}
-                  onClick={() => handleDeleteKey(p.provider)}
-                >
-                  {p.provider} ({p.masked_hint}) ✕
-                </button>
-              ))}
+
+          {!consentGranted && (
+            <div className="card">
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  fontWeight: 600,
+                }}
+              >
+                <ShieldCheck size={16} color="#4ade80" /> Transparent Audio Consent
+                Required
+              </div>
+              <p className="small-note">
+                This assistant captures local microphone and Windows WASAPI system
+                audio only while activated by you, for mock interviews or authorized
+                live interviews. Use headphones to prevent speaker-to-mic echo.
+              </p>
+              <button className="active" onClick={() => setConsentGranted(true)}>
+                I Consent — Enable Capture Controls
+              </button>
             </div>
           )}
-        </div>
-      )}
 
-      <div className="card">
-        <div className="controls-grid">
-          <div className="field-group">
-            <label className="field-label" htmlFor="audio-source-select">
-              Audio Source
-            </label>
-            <select
-              id="audio-source-select"
-              value={audioSource}
-              disabled={isSessionActive}
-              onChange={(e) =>
-                setAudioSource(e.target.value as AudioSourceMode)
-              }
-            >
-              <option value="mic_only">mic_only (Microphone)</option>
-              <option value="system_only">system_only (System Loopback)</option>
-              <option value="both">both (Mic + System)</option>
-            </select>
-          </div>
-
-          <div className="field-group">
-            <label className="field-label" htmlFor="mic-device-select">
-              Microphone Device
-            </label>
-            <select
-              id="mic-device-select"
-              value={micDeviceIndex}
-              disabled={isSessionActive || audioSource === "system_only"}
-              onChange={(e) => setMicDeviceIndex(e.target.value)}
-            >
-              <option value="auto">Default Microphone</option>
-              {micDevices.map((d) => (
-                <option key={d.index} value={String(d.index)}>
-                  {d.name} ({Math.round(d.default_sample_rate)} Hz)
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field-group">
-            <label className="field-label" htmlFor="loopback-device-select">
-              System Loopback Device
-            </label>
-            <select
-              id="loopback-device-select"
-              value={loopbackDeviceIndex}
-              disabled={isSessionActive || audioSource === "mic_only"}
-              onChange={(e) => setLoopbackDeviceIndex(e.target.value)}
-            >
-              <option value="auto">Default Loopback</option>
-              {loopbackDevices.map((d) => (
-                <option key={d.index} value={String(d.index)}>
-                  {d.name} ({Math.round(d.default_sample_rate)} Hz)
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="field-group">
-            <label className="field-label" htmlFor="stt-provider-select">
-              Transcription Provider
-            </label>
-            <select
-              id="stt-provider-select"
-              value={sttProvider}
-              disabled={isSessionActive}
-              onChange={(e) =>
-                setSttProvider(e.target.value as STTProviderOption)
-              }
-            >
-              {STT_PROVIDERS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="toggles-row">
-          <button
-            type="button"
-            className={`toggle-chip ${approvedFallback ? "on" : ""}`}
-            disabled={isSessionActive}
-            onClick={() => setApprovedFallback((v) => !v)}
-          >
-            Approved Fallback: {approvedFallback ? "ON" : "OFF"}
-          </button>
-          <button
-            type="button"
-            className={`toggle-chip ${rnnoiseEnabled ? "on" : ""}`}
-            disabled={isSessionActive}
-            onClick={() => setRnnoiseEnabled((v) => !v)}
-          >
-            RNNoise: {rnnoiseEnabled ? "ON" : "OFF"}
-          </button>
-          <button
-            type="button"
-            className={`toggle-chip ${mockMode ? "on" : ""}`}
-            disabled={isSessionActive}
-            onClick={() => setMockMode((v) => !v)}
-          >
-            Mode: {mockMode ? "Mock/Test" : "Live Provider"}
-          </button>
-          <button
-            type="button"
-            style={{ marginLeft: "auto", display: "inline-flex", gap: 4, alignItems: "center" }}
-            onClick={handleClearTranscript}
-          >
-            <Trash2 size={12} /> Clear Transcript
-          </button>
-        </div>
-      </div>
-
-      {banner && (
-        <div className={`banner ${banner.kind}`}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <AlertTriangle size={14} />
-            <span>{banner.text}</span>
-          </div>
-          <button onClick={() => setBanner(null)}>Dismiss</button>
-        </div>
-      )}
-
-      <div className="card">
-        <div className="metrics-row">
-          <span>
-            State: <strong>{sessionState}</strong>
-          </span>
-          <span>
-            Active Provider: <strong>{activeProvider}</strong>
-          </span>
-          <span className="meter-wrap">
-            Input:
-            <span className="meter-bar" title={`Audio level: ${audioLevel}%`}>
-              <span
-                className="meter-fill"
-                style={{ display: "block", width: `${audioLevel}%` }}
-              />
-            </span>
-          </span>
-          <span>
-            Duration: <strong>{formatDuration(durationSeconds)}</strong>
-          </span>
-          <span>
-            Est. Usage (Estimate):{" "}
-            <strong>
-              ${usageEstimate.estimatedCostUsd.toFixed(4)} /{" "}
-              {usageEstimate.audioSeconds.toFixed(1)}s
-            </strong>
-          </span>
-          <span>
-            Latency:{" "}
-            <strong>{latencyMs !== null ? `${latencyMs} ms` : "—"}</strong>
-          </span>
-        </div>
-      </div>
-
-      <div className="card teleprompter transcript-section">
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-          }}
-        >
-          <span style={{ fontWeight: 600 }}>
-            {mode} Mode — Live Stream & Question Detection
-          </span>
-          <span className="small-note" style={{ marginTop: 0 }}>
-            {statusMsg} {sidecar ? `(127.0.0.1:${sidecar.port})` : ""}
-          </span>
-        </div>
-
-        <div className="partial-box">
-          {partialTranscript ? (
-            <>
-              <span style={{ opacity: 0.7, marginRight: 6 }}>
-                [{partialTranscript.audioSource}]
-              </span>
-              {partialTranscript.text}
-            </>
-          ) : (
-            <span style={{ color: "#64748b" }}>
-              {isSessionActive
-                ? "Listening for live partial transcript..."
-                : "No live partial transcript."}
-            </span>
+          {sidecar && (
+            <AnswerPanel
+              sidecarUrl={`http://127.0.0.1:${sidecar.port}`}
+              authToken={sidecar.token}
+              activeProfileId="default_profile"
+              detectedQuestion={detectedQuestions[0]?.text ?? ""}
+            />
           )}
-        </div>
 
-        {detectedQuestions.length > 0 && (
-          <div className="questions-list">
-            <div className="field-label">Detected Questions</div>
-            {detectedQuestions.map((q) => (
-              <div key={q.id} className="question-item">
-                <div>
-                  <div className="transcript-meta">
-                    <span>{q.audioSource}</span>
-                    <span>
-                      {new Date(q.timestamp * 1000).toLocaleTimeString()}
+          <div className="card">
+            <div className="controls-grid">
+              <div className="field-group">
+                <label className="field-label" htmlFor="audio-source-select">
+                  Audio Source
+                </label>
+                <select
+                  id="audio-source-select"
+                  value={audioSource}
+                  disabled={isSessionActive}
+                  onChange={(e) =>
+                    setAudioSource(e.target.value as AudioSourceMode)
+                  }
+                >
+                  <option value="mic_only">mic_only (Microphone)</option>
+                  <option value="system_only">system_only (System Loopback)</option>
+                  <option value="both">both (Mic + System)</option>
+                </select>
+              </div>
+
+              <div className="field-group">
+                <label className="field-label" htmlFor="mic-device-select">
+                  Microphone Device
+                </label>
+                <select
+                  id="mic-device-select"
+                  value={micDeviceIndex}
+                  disabled={isSessionActive || audioSource === "system_only"}
+                  onChange={(e) => setMicDeviceIndex(e.target.value)}
+                >
+                  <option value="auto">Default Microphone</option>
+                  {micDevices.map((d) => (
+                    <option key={d.index} value={String(d.index)}>
+                      {d.name} ({Math.round(d.default_sample_rate)} Hz)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="field-group">
+                <label className="field-label" htmlFor="loopback-device-select">
+                  System Loopback Device
+                </label>
+                <select
+                  id="loopback-device-select"
+                  value={loopbackDeviceIndex}
+                  disabled={isSessionActive || audioSource === "mic_only"}
+                  onChange={(e) => setLoopbackDeviceIndex(e.target.value)}
+                >
+                  <option value="auto">Default Loopback</option>
+                  {loopbackDevices.map((d) => (
+                    <option key={d.index} value={String(d.index)}>
+                      {d.name} ({Math.round(d.default_sample_rate)} Hz)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="field-group">
+                <label className="field-label" htmlFor="stt-provider-select">
+                  Transcription Provider
+                </label>
+                <select
+                  id="stt-provider-select"
+                  value={sttProvider}
+                  disabled={isSessionActive}
+                  onChange={(e) =>
+                    setSttProvider(e.target.value as STTProviderOption)
+                  }
+                >
+                  {STT_PROVIDERS.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="toggles-row">
+              <button
+                type="button"
+                className={`toggle-chip ${approvedFallback ? "on" : ""}`}
+                disabled={isSessionActive}
+                onClick={() => setApprovedFallback((v) => !v)}
+              >
+                Approved Fallback: {approvedFallback ? "ON" : "OFF"}
+              </button>
+              <button
+                type="button"
+                className={`toggle-chip ${rnnoiseEnabled ? "on" : ""}`}
+                disabled={isSessionActive}
+                onClick={() => setRnnoiseEnabled((v) => !v)}
+              >
+                RNNoise: {rnnoiseEnabled ? "ON" : "OFF"}
+              </button>
+              <button
+                type="button"
+                className={`toggle-chip ${mockMode ? "on" : ""}`}
+                disabled={isSessionActive}
+                onClick={() => setMockMode((v) => !v)}
+              >
+                Mode: {mockMode ? "Mock/Test" : "Live Provider"}
+              </button>
+              <button
+                type="button"
+                style={{ marginLeft: "auto", display: "inline-flex", gap: 4, alignItems: "center" }}
+                onClick={handleClearTranscript}
+              >
+                <Trash2 size={12} /> Clear Transcript
+              </button>
+            </div>
+          </div>
+
+          {banner && (
+            <div className={`banner ${banner.kind}`}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <AlertTriangle size={14} />
+                <span>{banner.text}</span>
+              </div>
+              <button onClick={() => setBanner(null)}>Dismiss</button>
+            </div>
+          )}
+
+          <div className="card">
+            <div className="metrics-row">
+              <span>
+                State: <strong>{sessionState}</strong>
+              </span>
+              <span>
+                Active Provider: <strong>{activeProvider}</strong>
+              </span>
+              <span className="meter-wrap">
+                Input:
+                <span className="meter-bar" title={`Audio level: ${audioLevel}%`}>
+                  <span
+                    className="meter-fill"
+                    style={{ display: "block", width: `${audioLevel}%` }}
+                  />
+                </span>
+              </span>
+              <span>
+                Duration: <strong>{formatDuration(durationSeconds)}</strong>
+              </span>
+              <span>
+                Est. Usage (Estimate):{" "}
+                <strong>
+                  ${usageEstimate.estimatedCostUsd.toFixed(4)} /{" "}
+                  {usageEstimate.audioSeconds.toFixed(1)}s
+                </strong>
+              </span>
+              <span>
+                Latency:{" "}
+                <strong>{latencyMs !== null ? `${latencyMs} ms` : "—"}</strong>
+              </span>
+            </div>
+          </div>
+
+          <div className="card teleprompter transcript-section">
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <span style={{ fontWeight: 600 }}>
+                {mode} Mode — Live Stream & Question Detection
+              </span>
+              <span className="small-note" style={{ marginTop: 0 }}>
+                {statusMsg} {sidecar ? `(127.0.0.1:${sidecar.port})` : ""}
+              </span>
+            </div>
+
+            <div className="partial-box">
+              {partialTranscript ? (
+                <>
+                  <span style={{ opacity: 0.7, marginRight: 6 }}>
+                    [{partialTranscript.audioSource}]
+                  </span>
+                  {partialTranscript.text}
+                </>
+              ) : (
+                <span style={{ color: "#64748b" }}>
+                  {isSessionActive
+                    ? "Listening for live partial transcript..."
+                    : "No live partial transcript."}
+                </span>
+              )}
+            </div>
+
+            {detectedQuestions.length > 0 && (
+              <div className="questions-list">
+                <div className="field-label">Detected Questions</div>
+                {detectedQuestions.map((q) => (
+                  <div key={q.id} className="question-item">
+                    <div>
+                      <div className="transcript-meta">
+                        <span>{q.audioSource}</span>
+                        <span>
+                          {new Date(q.timestamp * 1000).toLocaleTimeString()}
+                        </span>
+                      </div>
+                      <div>{q.text}</div>
+                    </div>
+                    <span className={`cat-badge cat-${q.category}`}>
+                      {q.category}
                     </span>
                   </div>
-                  <div>{q.text}</div>
-                </div>
-                <span className={`cat-badge cat-${q.category}`}>
-                  {q.category}
-                </span>
+                ))}
               </div>
-            ))}
-          </div>
-        )}
+            )}
 
-        <div className="transcript-list">
-          <div className="field-label">Final Transcripts</div>
-          {finalTranscripts.length === 0 ? (
-            <div className="small-note">
-              No final transcripts yet. Start an authorized session to stream
-              real audio.
+            <div className="transcript-list">
+              <div className="field-label">Final Transcripts</div>
+              {finalTranscripts.length === 0 ? (
+                <div className="small-note">
+                  No final transcripts yet. Start an authorized session to stream
+                  real audio.
+                </div>
+              ) : (
+                finalTranscripts.map((item) => (
+                  <div key={item.id} className="transcript-item">
+                    <div className="transcript-meta">
+                      <span>{item.audioSource}</span>
+                      <span>{item.provider}</span>
+                      <span>
+                        {new Date(item.timestamp * 1000).toLocaleTimeString()}
+                      </span>
+                      {typeof item.confidence === "number" && (
+                        <span>{Math.round(item.confidence * 100)}% conf</span>
+                      )}
+                    </div>
+                    <div>{item.text}</div>
+                  </div>
+                ))
+              )}
             </div>
-          ) : (
-            finalTranscripts.map((item) => (
-              <div key={item.id} className="transcript-item">
-                <div className="transcript-meta">
-                  <span>{item.audioSource}</span>
-                  <span>{item.provider}</span>
-                  <span>
-                    {new Date(item.timestamp * 1000).toLocaleTimeString()}
-                  </span>
-                  {typeof item.confidence === "number" && (
-                    <span>{Math.round(item.confidence * 100)}% conf</span>
-                  )}
-                </div>
-                <div>{item.text}</div>
-              </div>
-            ))
-          )}
-        </div>
 
-        {resources && (
-          <div
-            className="small-note"
-            style={{
-              display: "flex",
-              gap: 6,
-              alignItems: "center",
-              marginTop: "auto",
-            }}
-          >
-            <Activity size={12} /> RAM Free: {resources.available_ram_mb} MB |
-            Budget: {resources.usable_budget_mb} MB | Tier:{" "}
-            {resources.admission_tier} | WASAPI Endpoints: {devices.length}
+            {resources && (
+              <div
+                className="small-note"
+                style={{
+                  display: "flex",
+                  gap: 6,
+                  alignItems: "center",
+                  marginTop: "auto",
+                }}
+              >
+                <Activity size={12} /> RAM Free: {resources.available_ram_mb} MB |
+                Budget: {resources.usable_budget_mb} MB | Tier:{" "}
+                {resources.admission_tier} | WASAPI Endpoints: {devices.length}
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 }

@@ -195,10 +195,33 @@ fn find_free_port() -> Result<u16, String> {
 }
 
 fn resolve_sidecar_paths() -> (PathBuf, PathBuf) {
-    let sidecar_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .map(|p| p.join("sidecar"))
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Ok(env_dir) = std::env::var("P00_SIDECAR_DIR") {
+        let trimmed = env_dir.trim();
+        if !trimmed.is_empty() {
+            candidates.push(PathBuf::from(trimmed));
+        }
+    }
+    if let Ok(exe_path) = std::env::current_exe() {
+        if let Some(exe_dir) = exe_path.parent() {
+            candidates.push(exe_dir.join("sidecar"));
+            if let Some(parent) = exe_dir.parent() {
+                candidates.push(parent.join("sidecar"));
+            }
+        }
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        candidates.push(cwd.join("sidecar"));
+    }
+    if let Some(manifest_parent) = PathBuf::from(env!("CARGO_MANIFEST_DIR")).parent() {
+        candidates.push(manifest_parent.join("sidecar"));
+    }
+
+    let sidecar_dir = candidates
+        .into_iter()
+        .find(|p| p.join("app").join("main.py").exists())
         .unwrap_or_else(|| PathBuf::from("sidecar"));
+
     let venv_python = sidecar_dir.join(".venv").join("Scripts").join("python.exe");
     let python_exe = if venv_python.exists() {
         venv_python
@@ -211,6 +234,12 @@ fn resolve_sidecar_paths() -> (PathBuf, PathBuf) {
 fn spawn_sidecar(port: u16, token: &str) -> Result<Child, String> {
     let (sidecar_dir, python_exe) = resolve_sidecar_paths();
     let mut cmd = Command::new(&python_exe);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x08000000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
     // Security: P00_SIDECAR_TOKEN is passed exclusively via environment variable, never CLI args.
     cmd.current_dir(&sidecar_dir)
         .args(["-m", "app.main", "--host", "127.0.0.1", "--port", &port.to_string()])

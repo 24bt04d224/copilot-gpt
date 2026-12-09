@@ -27,7 +27,7 @@ def _default_provider_factory(provider_name: str) -> STTProvider:
     """Lazily resolve built-in STT provider implementations when available."""
     if provider_name == "deepgram":
         try:
-            from app.stt.deepgram import DeepgramProvider  # type: ignore
+            from app.stt.deepgram_provider import DeepgramProvider
 
             return DeepgramProvider()
         except ImportError as exc:
@@ -36,7 +36,7 @@ def _default_provider_factory(provider_name: str) -> STTProvider:
             ) from exc
     if provider_name == "assemblyai":
         try:
-            from app.stt.assemblyai import AssemblyAIProvider  # type: ignore
+            from app.stt.assemblyai_provider import AssemblyAIProvider
 
             return AssemblyAIProvider()
         except ImportError as exc:

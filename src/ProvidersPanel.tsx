@@ -1,53 +1,187 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 
-interface ProviderCard {
+interface ProviderMeta {
   id: string;
   name: string;
   purpose: string;
   docsUrl: string;
+  isLlm: boolean;
   optInRequired?: boolean;
 }
 
-const PROVIDERS: ProviderCard[] = [
-  { id: "deepgram", name: "Deepgram", purpose: "Streaming Speech-to-Text", docsUrl: "https://console.deepgram.com/" },
-  { id: "assemblyai", name: "AssemblyAI", purpose: "Streaming Speech-to-Text (Backup)", docsUrl: "https://www.assemblyai.com/app/" },
-  { id: "groq", name: "Groq", purpose: "Primary Fast Answer Generation", docsUrl: "https://console.groq.com/keys" },
-  { id: "cerebras", name: "Cerebras", purpose: "Alternative Fast Inference", docsUrl: "https://cloud.cerebras.ai/", optInRequired: true },
-  { id: "gemini", name: "Google Gemini", purpose: "Complex Reasoning & System Design", docsUrl: "https://aistudio.google.com/apikey", optInRequired: true },
-  { id: "offline_llm", name: "Offline Local LLM", purpose: "Localhost Ollama / llama.cpp", docsUrl: "https://ollama.com/" },
+const PROVIDERS: ProviderMeta[] = [
+  { id: "deepgram", name: "Deepgram", purpose: "Primary Streaming STT ($200 free credit, no card)", docsUrl: "https://console.deepgram.com/", isLlm: false },
+  { id: "assemblyai", name: "AssemblyAI", purpose: "Backup Streaming STT ($50 free credit, no card)", docsUrl: "https://www.assemblyai.com/app/", isLlm: false },
+  { id: "groq", name: "Groq", purpose: "Primary Fast Answer LLM (free tier, zero training)", docsUrl: "https://console.groq.com/keys", isLlm: true },
+  { id: "cerebras", name: "Cerebras", purpose: "Alternative Fast Inference (requires opt-in)", docsUrl: "https://cloud.cerebras.ai/", isLlm: true, optInRequired: true },
+  { id: "gemini", name: "Google Gemini", purpose: "System Design & Complex Reasoning (requires opt-in)", docsUrl: "https://aistudio.google.com/apikey", isLlm: true, optInRequired: true },
 ];
 
-export const ProvidersPanel: React.FC = () => {
+export interface ProvidersPanelProps {
+  sidecarUrl: string;
+  authToken: string;
+  configuredProviders: { provider: string; configured: boolean; masked_hint: string }[];
+  onSaveKey: (provider: string, apiKey: string) => Promise<void>;
+  onDeleteKey: (provider: string) => Promise<void>;
+}
+
+export const ProvidersPanel: React.FC<ProvidersPanelProps> = ({
+  sidecarUrl,
+  authToken,
+  configuredProviders,
+  onSaveKey,
+  onDeleteKey,
+}) => {
+  const [selected, setSelected] = useState("groq");
+  const [keyInput, setKeyInput] = useState("");
+  const [testResult, setTestResult] = useState<Record<string, string>>({});
+  const [cerebrasEnabled, setCerebrasEnabled] = useState(false);
+  const [geminiApproved, setGeminiApproved] = useState(false);
+
+  const loadPrefs = async () => {
+    try {
+      const r = await fetch(`${sidecarUrl}/api/answer/providers`, {
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+      if (r.ok) {
+        const d = await r.json();
+        setCerebrasEnabled(Boolean(d.preferences?.cerebras_enabled));
+        setGeminiApproved(Boolean(d.preferences?.gemini_personal_data_approved));
+      }
+    } catch {
+      /* ignore */
+    }
+  };
+
+  useEffect(() => {
+    loadPrefs();
+  }, [sidecarUrl, authToken]);
+
+  const updatePref = async (patch: { cerebras_enabled?: boolean; gemini_personal_data_approved?: boolean }) => {
+    const r = await fetch(`${sidecarUrl}/api/answer/preferences`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${authToken}`,
+      },
+      body: JSON.stringify(patch),
+    });
+    if (r.ok) {
+      const d = await r.json();
+      setCerebrasEnabled(Boolean(d.cerebras_enabled));
+      setGeminiApproved(Boolean(d.gemini_personal_data_approved));
+    }
+  };
+
+  const handleTest = async (id: string) => {
+    setTestResult((prev) => ({ ...prev, [id]: "Testing..." }));
+    try {
+      const r = await fetch(`${sidecarUrl}/api/answer/test/${id}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+      const txt = await r.text();
+      if (r.ok) {
+        const data = JSON.parse(txt);
+        setTestResult((prev) => ({
+          ...prev,
+          [id]: `OK (${data.model}, TTFT ${data.ttft_ms}ms)`,
+        }));
+      } else {
+        setTestResult((prev) => ({ ...prev, [id]: `Error: ${txt}` }));
+      }
+    } catch (e) {
+      setTestResult((prev) => ({ ...prev, [id]: `Failed: ${String(e)}` }));
+    }
+  };
+
+  const configuredMap = new Map(configuredProviders.map((c) => [c.provider, c]));
+
   return (
-    <section className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/70 p-5 text-slate-100">
+    <section className="card" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <div>
-        <h2 className="text-base font-semibold text-white">AI &amp; Speech Providers</h2>
-        <p className="text-xs text-slate-400">
-          Credentials are stored in Windows Credential Manager and never exposed to the UI.
-        </p>
+        <strong style={{ fontSize: 13 }}>AI &amp; Speech Providers (Windows Credential Manager)</strong>
+        <div className="small-note">
+          Keys stay in Windows Credential Manager and are synced directly over 127.0.0.1—never stored in JS or Git.
+        </div>
       </div>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        {PROVIDERS.map((p) => (
-          <div key={p.id} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 p-3">
-            <div>
-              <div className="flex items-center gap-2 text-sm font-medium text-white">
-                {p.name}
-                {p.optInRequired && (
-                  <span className="rounded bg-amber-950 px-1.5 py-0.5 text-[10px] text-amber-300">Opt-in</span>
+
+      <div className="key-row">
+        <select value={selected} onChange={(e) => setSelected(e.target.value)} style={{ flex: 1 }}>
+          {PROVIDERS.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name} — {p.purpose}
+            </option>
+          ))}
+        </select>
+        <input
+          type="password"
+          value={keyInput}
+          onChange={(e) => setKeyInput(e.target.value)}
+          placeholder="Paste API key..."
+          style={{ flex: 1 }}
+        />
+        <button
+          type="button"
+          className="active"
+          onClick={async () => {
+            if (!keyInput.trim()) return;
+            await onSaveKey(selected, keyInput);
+            setKeyInput("");
+          }}
+        >
+          Save Key
+        </button>
+      </div>
+
+      <div className="toggles-row">
+        <button
+          type="button"
+          className={`toggle-chip ${cerebrasEnabled ? "on" : ""}`}
+          onClick={() => updatePref({ cerebras_enabled: !cerebrasEnabled })}
+        >
+          Cerebras Opt-In: {cerebrasEnabled ? "ENABLED" : "DISABLED"}
+        </button>
+        <button
+          type="button"
+          className={`toggle-chip ${geminiApproved ? "on" : ""}`}
+          onClick={() => updatePref({ gemini_personal_data_approved: !geminiApproved })}
+        >
+          Gemini Personal Data Opt-In: {geminiApproved ? "APPROVED" : "BLOCKED"}
+        </button>
+      </div>
+
+      <div className="grid-cards">
+        {PROVIDERS.map((p) => {
+          const cfg = configuredMap.get(p.id);
+          return (
+            <div key={p.id} className="subcard" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <strong style={{ fontSize: 12 }}>{p.name}</strong>
+                <span className="small-note" style={{ marginTop: 0 }}>
+                  {cfg?.configured ? `Configured (${cfg.masked_hint})` : "Not set"}
+                </span>
+              </div>
+              <div className="small-note" style={{ marginTop: 0 }}>{p.purpose}</div>
+              <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                <a href={p.docsUrl} target="_blank" rel="noreferrer" style={{ fontSize: 11, color: "#60a5fa" }}>
+                  Get Key
+                </a>
+                {p.isLlm && cfg?.configured && (
+                  <button type="button" style={{ marginLeft: "auto", padding: "2px 6px" }} onClick={() => handleTest(p.id)}>
+                    Test
+                  </button>
+                )}
+                {cfg?.configured && (
+                  <button type="button" style={{ padding: "2px 6px" }} onClick={() => onDeleteKey(p.id)}>
+                    Delete
+                  </button>
                 )}
               </div>
-              <div className="text-xs text-slate-400">{p.purpose}</div>
+              {testResult[p.id] && <div className="small-note">{testResult[p.id]}</div>}
             </div>
-            <a
-              href={p.docsUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-800"
-            >
-              Get Key
-            </a>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
