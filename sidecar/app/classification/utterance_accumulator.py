@@ -256,7 +256,7 @@ class UtteranceAccumulator:
 
         # Deduplicate repeated or overlapping fragments from streaming STT
         merged = self._append_with_dedup(buffer, cleaned, timestamp)
-        if not merged:
+        if not merged and not is_final:
             return speaker_change_completed
 
         # Enforce bounded buffer limits (characters or segment count)

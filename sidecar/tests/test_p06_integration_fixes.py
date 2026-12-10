@@ -69,3 +69,46 @@ def test_session_start_accepts_full_frontend_payload_in_mock_mode():
     r_stop = client.post("/session/stop", headers=headers)
     assert r_stop.status_code == 200
     assert r_stop.json()["state"] == "Stopped"
+
+
+def test_utterance_accumulator_final_matching_preceding_partial_completes():
+    from app.classification import UtteranceAccumulator
+
+    acc = UtteranceAccumulator()
+    partial_out = acc.add_segment(
+        text="What is dependency injection in software engineering?",
+        speaker="interviewer",
+        timestamp=1.0,
+        is_final=False,
+    )
+    assert partial_out is None
+    final_out = acc.add_segment(
+        text="What is dependency injection in software engineering?",
+        speaker="interviewer",
+        timestamp=1.1,
+        is_final=True,
+    )
+    assert final_out is not None
+    assert final_out.text == "What is dependency injection in software engineering?"
+
+
+def test_deepgram_utterance_end_list_channel_and_groq_defaults():
+    import asyncio
+    from app.llm.groq import GroqProvider
+    from app.llm.quota import QuotaManager
+    from app.stt.deepgram_provider import DeepgramProvider
+    from app.stt.events import STTEventType
+
+    async def _check():
+        dg = DeepgramProvider(model="nova-3")
+        dg._event_queue = asyncio.Queue()
+        await dg._handle_nova_message({"type": "UtteranceEnd", "channel": [0, 1], "last_word_end": 1.2})
+        ev = dg._event_queue.get_nowait()
+        assert ev.event_type == STTEventType.SPEECH_ENDED
+
+    asyncio.run(_check())
+    assert GroqProvider.default_model == "qwen/qwen3.8-27b"
+    qm = QuotaManager()
+    qm.record_usage("groq", input_tokens=5000, output_tokens=3500)
+    ok, reason = qm.can_use("groq")
+    assert ok is False and "TPM" in (reason or "")

@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 @dataclass(slots=True)
 class ProviderQuotaConfig:
     rpm_limit: int = 30
+    tpm_limit: int = 8_000
     daily_request_limit: int = 1000
     daily_token_limit: int = 500_000
     tier: str = "free_tier"
@@ -23,17 +24,18 @@ class ProviderUsageState:
     daily_output_tokens: int = 0
     estimated_cost_usd: float = 0.0
     recent_timestamps: deque[float] = field(default_factory=deque)
+    recent_tokens: deque[tuple[float, int]] = field(default_factory=deque)
 
 
 class QuotaManager:
-    """Tracks RPM, daily requests, and token budgets per provider."""
+    """Tracks RPM, TPM, daily requests, and token budgets per provider."""
 
     def __init__(self, configs: dict[str, ProviderQuotaConfig] | None = None) -> None:
         self._configs: dict[str, ProviderQuotaConfig] = configs or {
-            "groq": ProviderQuotaConfig(rpm_limit=30, daily_request_limit=14400, daily_token_limit=500_000, tier="free_tier"),
-            "cerebras": ProviderQuotaConfig(rpm_limit=30, daily_request_limit=1000, daily_token_limit=500_000, tier="free_tier"),
-            "gemini": ProviderQuotaConfig(rpm_limit=15, daily_request_limit=1500, daily_token_limit=1_000_000, tier="free_tier"),
-            "openai_compat": ProviderQuotaConfig(rpm_limit=30, daily_request_limit=1000, daily_token_limit=500_000, tier="opt_in"),
+            "groq": ProviderQuotaConfig(rpm_limit=30, tpm_limit=8_000, daily_request_limit=1000, daily_token_limit=500_000, tier="free_tier"),
+            "cerebras": ProviderQuotaConfig(rpm_limit=30, tpm_limit=60_000, daily_request_limit=1000, daily_token_limit=500_000, tier="free_tier"),
+            "gemini": ProviderQuotaConfig(rpm_limit=15, tpm_limit=250_000, daily_request_limit=1500, daily_token_limit=1_000_000, tier="free_tier"),
+            "openai_compat": ProviderQuotaConfig(rpm_limit=30, tpm_limit=60_000, daily_request_limit=1000, daily_token_limit=500_000, tier="opt_in"),
         }
         self._state: dict[str, ProviderUsageState] = {}
 
@@ -52,6 +54,8 @@ class QuotaManager:
         now = time.monotonic()
         while st.recent_timestamps and now - st.recent_timestamps[0] > 60.0:
             st.recent_timestamps.popleft()
+        while st.recent_tokens and now - st.recent_tokens[0][0] > 60.0:
+            st.recent_tokens.popleft()
         return st
 
     def can_use(self, provider: str) -> tuple[bool, str | None]:
@@ -59,6 +63,9 @@ class QuotaManager:
         st = self._get_state(provider)
         if len(st.recent_timestamps) >= cfg.rpm_limit:
             return False, f"{provider} RPM limit ({cfg.rpm_limit}) reached"
+        tpm_used = sum(tok for _, tok in st.recent_tokens)
+        if cfg.tpm_limit > 0 and tpm_used >= cfg.tpm_limit:
+            return False, f"{provider} TPM limit ({cfg.tpm_limit}) reached"
         if st.daily_requests >= cfg.daily_request_limit:
             return False, f"{provider} daily request limit ({cfg.daily_request_limit}) reached"
         if (st.daily_input_tokens + st.daily_output_tokens) >= cfg.daily_token_limit:
@@ -67,10 +74,15 @@ class QuotaManager:
 
     def record_usage(self, provider: str, input_tokens: int = 0, output_tokens: int = 0) -> None:
         st = self._get_state(provider)
-        st.recent_timestamps.append(time.monotonic())
+        now = time.monotonic()
+        st.recent_timestamps.append(now)
+        in_tok = max(0, input_tokens)
+        out_tok = max(0, output_tokens)
+        if (in_tok + out_tok) > 0:
+            st.recent_tokens.append((now, in_tok + out_tok))
         st.daily_requests += 1
-        st.daily_input_tokens += max(0, input_tokens)
-        st.daily_output_tokens += max(0, output_tokens)
+        st.daily_input_tokens += in_tok
+        st.daily_output_tokens += out_tok
 
     def snapshot(self, provider: str) -> dict[str, object]:
         cfg = self._configs.get(provider, ProviderQuotaConfig())

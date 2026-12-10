@@ -34,6 +34,7 @@ export const ProvidersPanel: React.FC<ProvidersPanelProps> = ({
 }) => {
   const [selected, setSelected] = useState("groq");
   const [keyInput, setKeyInput] = useState("");
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [testResult, setTestResult] = useState<Record<string, string>>({});
   const [cerebrasEnabled, setCerebrasEnabled] = useState(false);
   const [geminiApproved, setGeminiApproved] = useState(false);
@@ -125,14 +126,24 @@ export const ProvidersPanel: React.FC<ProvidersPanelProps> = ({
           type="button"
           className="active"
           onClick={async () => {
-            if (!keyInput.trim()) return;
-            await onSaveKey(selected, keyInput);
-            setKeyInput("");
+            if (!keyInput.trim()) {
+              setSaveMessage("Please paste an API key first.");
+              return;
+            }
+            try {
+              setSaveMessage(`Saving ${selected}...`);
+              await onSaveKey(selected, keyInput);
+              setKeyInput("");
+              setSaveMessage(`Saved ${selected} to Windows Credential Manager.`);
+            } catch (err) {
+              setSaveMessage(`Failed to save ${selected}: ${String(err)}`);
+            }
           }}
         >
           Save Key
         </button>
       </div>
+      {saveMessage && <div className="small-note">{saveMessage}</div>}
 
       <div className="toggles-row">
         <button

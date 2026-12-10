@@ -244,7 +244,11 @@ class DeepgramProvider(STTProvider):
                 if self._closing or self._ws is None or self._status != "connected":
                     continue
                 try:
-                    await self._ws.send(json.dumps({"type": "KeepAlive"}))
+                    if self._model == "flux-general-en":
+                        # Deepgram /v2/listen rejects JSON {"type": "KeepAlive"} with UNPARSABLE_CLIENT_MESSAGE.
+                        await self._ws.ping()
+                    else:
+                        await self._ws.send(json.dumps({"type": "KeepAlive"}))
                 except Exception as exc:
                     logger.debug("Deepgram keepalive send failed: %s", exc)
         except asyncio.CancelledError:
@@ -352,8 +356,32 @@ class DeepgramProvider(STTProvider):
     async def _handle_nova_message(self, data: dict) -> None:
         msg_type = data.get("type")
 
-        if msg_type == "Results" or "channel" in data:
+        if msg_type == "UtteranceEnd":
+            self._last_partial_transcript = ""
+            self._last_final_transcript = ""
+            await self._event_queue.put(
+                self._make_event(STTEventType.SPEECH_ENDED, is_final=True)
+            )
+            return
+        if msg_type == "SpeechStarted":
+            await self._event_queue.put(self._make_event(STTEventType.SPEECH_STARTED))
+            return
+        if msg_type == "Error":
+            err_msg = str(data.get("description") or data.get("message") or "Deepgram error")
+            err_code = str(data.get("err_code") or data.get("code") or "deepgram_error")
+            await self._event_queue.put(
+                self._make_event(
+                    STTEventType.PROVIDER_ERROR,
+                    transcript_text=err_msg,
+                    error_code=err_code,
+                )
+            )
+            return
+
+        if msg_type == "Results" or isinstance(data.get("channel"), dict):
             channel = data.get("channel") or {}
+            if not isinstance(channel, dict):
+                return
             alternatives = channel.get("alternatives") or []
             if not alternatives:
                 return
@@ -391,24 +419,6 @@ class DeepgramProvider(STTProvider):
                         confidence=confidence,
                     )
                 )
-        elif msg_type == "UtteranceEnd":
-            self._last_partial_transcript = ""
-            self._last_final_transcript = ""
-            await self._event_queue.put(
-                self._make_event(STTEventType.SPEECH_ENDED, is_final=True)
-            )
-        elif msg_type == "SpeechStarted":
-            await self._event_queue.put(self._make_event(STTEventType.SPEECH_STARTED))
-        elif msg_type == "Error":
-            err_msg = str(data.get("description") or data.get("message") or "Deepgram error")
-            err_code = str(data.get("err_code") or data.get("code") or "deepgram_error")
-            await self._event_queue.put(
-                self._make_event(
-                    STTEventType.PROVIDER_ERROR,
-                    transcript_text=err_msg,
-                    error_code=err_code,
-                )
-            )
 
     async def _handle_flux_message(self, data: dict) -> None:
         turn_info = data.get("turn_info")

@@ -9,11 +9,11 @@ from .openai_compat import OpenAICompatProvider
 
 class GroqProvider(OpenAICompatProvider):
     provider_id = "groq"
-    default_model = "llama-3.1-8b-instant"
+    default_model = "qwen/qwen3.8-27b"
     available_models = (
-        "llama-3.1-8b-instant",
-        "llama-3.3-70b-versatile",
-        "qwen/qwen3-32b",
+        "qwen/qwen3.8-27b",
+        "openai/gpt-oss-20b",
+        "openai/gpt-oss-120b",
     )
 
     def __init__(
