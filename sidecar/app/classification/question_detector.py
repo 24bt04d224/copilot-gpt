@@ -330,7 +330,7 @@ class QuestionDetector:
             ),
             (
                 re.compile(
-                    rf"^{_prefix}write\s+(?:a\s+function|code|an?\s+algorithm|a\s+program|a\s+query|a\s+script|a\s+class|a\s+method)\b",
+                    rf"^{_prefix}write\s+(?:(?:an?\s+)?(?:\w+\s+){{0,2}})?(?:function|code|algorithm|program|query|script|class|method|solution|implementation)\b",
                     re.IGNORECASE,
                 ),
                 0.90,

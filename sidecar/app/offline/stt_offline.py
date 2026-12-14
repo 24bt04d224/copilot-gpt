@@ -6,9 +6,10 @@ import importlib.util
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.runtime_paths import get_default_offline_whisper_dir
 from .guardrails import check_offline_admission
 
-DEFAULT_MODEL_DIR = Path(r"E:\DevTools\AIModels\faster-whisper")
+DEFAULT_MODEL_DIR = get_default_offline_whisper_dir()
 
 
 @dataclass(slots=True)

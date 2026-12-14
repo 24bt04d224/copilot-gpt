@@ -179,7 +179,7 @@ class UtteranceAccumulator:
                 re.IGNORECASE,
             ),
             re.compile(
-                rf"^{_prefix}write\s+(?:a\s+function|code|an?\s+algorithm|a\s+method|a\s+query)\s+.{{5,}}$",
+                rf"^{_prefix}write\s+(?:(?:an?\s+)?(?:\w+\s+){{0,2}})?(?:function|code|algorithm|method|program|query|script|solution)\s+.{{5,}}$",
                 re.IGNORECASE,
             ),
             re.compile(

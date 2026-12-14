@@ -11,8 +11,9 @@ import numpy as np
 from scipy.signal import butter, lfilter
 
 from app.audio.dsp import RNNoiseDenoiser, SileroVADOnnx, to_mono_16k_float32
+from app.runtime_paths import get_default_silero_path
 
-DEFAULT_SILERO_MODEL_PATH = Path(r"E:\DevTools\AIModels\silero_vad.onnx")
+DEFAULT_SILERO_MODEL_PATH = get_default_silero_path()
 QualityMode = Literal["raw", "rnnoise"]
 
 

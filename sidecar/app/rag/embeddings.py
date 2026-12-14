@@ -10,10 +10,11 @@ from pathlib import Path
 import threading
 from typing import Optional
 
+from app.runtime_paths import get_default_fastembed_cache
 from app.system.resources import get_resource_status
 
 DEFAULT_EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
-DEFAULT_MODEL_CACHE = Path(r"E:\DevTools\AIModels\fastembed")
+DEFAULT_MODEL_CACHE = get_default_fastembed_cache()
 MIN_USABLE_BUDGET_MB_FOR_EMBEDDINGS = 600.0
 
 
@@ -58,7 +59,8 @@ class LocalEmbedder:
             try:
                 from fastembed import TextEmbedding
 
-                self.cache_dir.mkdir(parents=True, exist_ok=True)
+                if not self.cache_dir.exists():
+                    self.cache_dir.mkdir(parents=True, exist_ok=True)
                 self._model = TextEmbedding(
                     model_name=self.model_name,
                     cache_dir=str(self.cache_dir),

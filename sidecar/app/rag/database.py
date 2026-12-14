@@ -20,8 +20,9 @@ import numpy as np
 import sqlite_vec
 
 from app.rag.models import ChunkRecord, DocumentRecord, DocumentType, Profile
+from app.runtime_paths import get_default_db_path
 
-DEFAULT_DB_PATH = Path(r"E:\DevTools\AppData\ai-interview-copilot\knowledge.db")
+DEFAULT_DB_PATH = get_default_db_path()
 EMBEDDING_DIM = 384
 
 _FTS_STOPWORDS = frozenset({"a", "an", "the", "is", "are", "was", "were", "in", "on", "at", "to", "for", "of", "and", "or"})

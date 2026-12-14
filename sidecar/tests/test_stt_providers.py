@@ -127,7 +127,7 @@ def test_deepgram_nova3_streaming_and_dedup_and_malformed():
         assert qs["sample_rate"] == ["16000"]
         assert qs["channels"] == ["1"]
         assert qs["interim_results"] == ["true"]
-        assert qs["endpointing"] == ["300"]
+        assert qs["endpointing"] == ["150"]
         assert qs["utterance_end_ms"] == ["1000"]
         assert qs["mip_opt_out"] == ["true"]
         assert qs["keyterm"] == ["Kubernetes", "gRPC"]

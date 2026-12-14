@@ -153,15 +153,19 @@ function formatProviderLabel(id: string): string {
 }
 
 export default function App() {
-  const [mode, setMode] = useState<Mode>("Technical");
+  const [mode, setMode] = useState<Mode>(() => (localStorage.getItem("copilot_mode") as Mode) || "Technical");
   const [alwaysOnTop, setAlwaysOnTop] = useState(true);
   const [consentGranted, setConsentGranted] = useState(false);
   const [activeTab, setActiveTab] = useState<"dashboard" | "practice" | "knowledge" | "providers">("practice");
   const [theme, setTheme] = useState<"dark" | "light">(() => (localStorage.getItem("copilot_theme") === "light" ? "light" : "dark"));
-  const [compactMode, setCompactMode] = useState(false);
+  const [compactMode, setCompactMode] = useState(() => localStorage.getItem("copilot_compact") === "1");
   const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem("copilot_onboarded"));
   const [operatingMode, setOperatingMode] = useState<"cloud" | "hybrid" | "offline">("cloud");
   const [offlineReady, setOfflineReady] = useState(false);
+  const [activeProfileId, setActiveProfileId] = useState(() => localStorage.getItem("copilot_profile_id") || "default_profile");
+  const [knowledgeDocsCount, setKnowledgeDocsCount] = useState(0);
+  const [autoAnswer, setAutoAnswer] = useState(() => localStorage.getItem("copilot_auto_answer") !== "0");
+  const [questionTriggerSeq, setQuestionTriggerSeq] = useState(0);
   const [configured, setConfigured] = useState<ProviderStatus[]>([]);
   const [sidecar, setSidecar] = useState<SidecarInfo | null>(null);
   const [resources, setResources] = useState<ResourceStatus | null>(null);
@@ -169,13 +173,13 @@ export default function App() {
   const [statusMsg, setStatusMsg] = useState("Connecting to local sidecar...");
 
   // P01-D audio & STT session controls
-  const [audioSource, setAudioSource] = useState<AudioSourceMode>("both");
+  const [audioSource, setAudioSource] = useState<AudioSourceMode>(() => (localStorage.getItem("copilot_audio_src") as AudioSourceMode) || "both");
   const [micDeviceIndex, setMicDeviceIndex] = useState<string>("auto");
   const [loopbackDeviceIndex, setLoopbackDeviceIndex] = useState<string>("auto");
   const [sttProvider, setSttProvider] =
-    useState<STTProviderOption>("deepgram_nova3");
-  const [approvedFallback, setApprovedFallback] = useState(true);
-  const [rnnoiseEnabled, setRnnoiseEnabled] = useState(false);
+    useState<STTProviderOption>(() => (localStorage.getItem("copilot_stt_prov") as STTProviderOption) || "deepgram_nova3");
+  const [approvedFallback, setApprovedFallback] = useState(() => localStorage.getItem("copilot_fallback") !== "0");
+  const [rnnoiseEnabled, setRnnoiseEnabled] = useState(() => localStorage.getItem("copilot_rnnoise") === "1");
   const [mockMode, setMockMode] = useState(false);
 
   // P01-D live session telemetry & transcript state
@@ -223,6 +227,17 @@ export default function App() {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("copilot_theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem("copilot_mode", mode);
+    localStorage.setItem("copilot_compact", compactMode ? "1" : "0");
+    localStorage.setItem("copilot_profile_id", activeProfileId);
+    localStorage.setItem("copilot_auto_answer", autoAnswer ? "1" : "0");
+    localStorage.setItem("copilot_audio_src", audioSource);
+    localStorage.setItem("copilot_stt_prov", sttProvider);
+    localStorage.setItem("copilot_fallback", approvedFallback ? "1" : "0");
+    localStorage.setItem("copilot_rnnoise", rnnoiseEnabled ? "1" : "0");
+  }, [mode, compactMode, activeProfileId, autoAnswer, audioSource, sttProvider, approvedFallback, rnnoiseEnabled]);
 
   useEffect(() => {
     (async () => {
@@ -428,6 +443,7 @@ export default function App() {
         }
         break;
       case "question_detected":
+        break;
       case "question_classified":
         if (payload.transcript_text?.trim()) {
           const question: DetectedQuestion = {
@@ -440,7 +456,11 @@ export default function App() {
             timestamp: payload.timestamp ?? Date.now() / 1000,
             confidence: payload.confidence,
           };
-          setDetectedQuestions((prev) => [question, ...prev.slice(0, 49)]);
+          setDetectedQuestions((prev) => {
+            if (prev[0]?.text === question.text) return prev;
+            return [question, ...prev.slice(0, 49)];
+          });
+          setQuestionTriggerSeq((s) => s + 1);
         }
         break;
       case "provider_reconnecting":
@@ -697,6 +717,7 @@ export default function App() {
           offlineReady={offlineReady}
           availableRamMb={resources?.available_ram_mb}
           configuredCount={configured.length}
+          knowledgeDocsCount={knowledgeDocsCount}
         />
       )}
 
@@ -711,7 +732,13 @@ export default function App() {
       ) : null}
 
       {activeTab === "knowledge" && sidecar ? (
-        <KnowledgePanel sidecarPort={sidecar.port} sidecarToken={sidecar.token} />
+        <KnowledgePanel
+          sidecarPort={sidecar.port}
+          sidecarToken={sidecar.token}
+          activeProfileId={activeProfileId}
+          onProfileChange={setActiveProfileId}
+          onDocsChanged={setKnowledgeDocsCount}
+        />
       ) : null}
 
       {activeTab === "practice" && (
@@ -768,8 +795,11 @@ export default function App() {
             <AnswerPanel
               sidecarUrl={`http://127.0.0.1:${sidecar.port}`}
               authToken={sidecar.token}
-              activeProfileId="default_profile"
+              activeProfileId={activeProfileId}
               detectedQuestion={detectedQuestions[0]?.text ?? ""}
+              detectedCategory={detectedQuestions[0]?.category ?? ""}
+              questionTriggerSeq={questionTriggerSeq}
+              autoAnswer={autoAnswer}
             />
           )}
 
@@ -853,6 +883,13 @@ export default function App() {
             </div>
 
             <div className="toggles-row">
+              <button
+                type="button"
+                className={`toggle-chip ${autoAnswer ? "on" : ""}`}
+                onClick={() => setAutoAnswer((v) => !v)}
+              >
+                Auto-Answer: {autoAnswer ? "ON" : "OFF"}
+              </button>
               <button
                 type="button"
                 className={`toggle-chip ${approvedFallback ? "on" : ""}`}

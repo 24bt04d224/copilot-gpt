@@ -4,6 +4,8 @@ import argparse
 import asyncio
 from dataclasses import asdict
 import logging
+import os
+import sys
 import time
 from typing import Dict, Optional
 
@@ -299,11 +301,33 @@ def create_app(session_manager: Optional[SessionManager] = None) -> FastAPI:
 app = create_app()
 
 
+def _configure_windowless_stdio() -> None:
+    """Ensure sys.stdout/sys.stderr are valid writable streams under --noconsole / pythonw."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return
+    try:
+        from app.runtime_paths import get_user_data_dir
+
+        log_dir = get_user_data_dir() / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        log_file = open(log_dir / "sidecar.log", "a", encoding="utf-8", buffering=1)
+    except Exception:
+        log_file = open(os.devnull, "w", encoding="utf-8")
+    if sys.stdout is None:
+        sys.stdout = log_file
+    if sys.stderr is None:
+        sys.stderr = log_file
+
+
 if __name__ == "__main__":
+    import multiprocessing
+
+    multiprocessing.freeze_support()
+    _configure_windowless_stdio()
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     if args.host != "127.0.0.1":
         raise SystemExit("Refusing to bind sidecar to non-loopback host; only 127.0.0.1 is permitted.")
-    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning", use_colors=False)

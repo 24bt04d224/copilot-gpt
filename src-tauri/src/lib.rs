@@ -194,7 +194,30 @@ fn find_free_port() -> Result<u16, String> {
     Ok(port)
 }
 
-fn resolve_sidecar_paths() -> (PathBuf, PathBuf) {
+enum SidecarLaunch {
+    BundledExe { work_dir: PathBuf, exe: PathBuf },
+    PythonModule { work_dir: PathBuf, python_exe: PathBuf },
+}
+
+fn resolve_sidecar_launch() -> SidecarLaunch {
+    if let Ok(exe_path) = std::env::current_exe() {
+        if let Some(exe_dir) = exe_path.parent() {
+            for candidate_dir in [
+                exe_dir.join("resources").join("sidecar"),
+                exe_dir.join("sidecar"),
+                exe_dir.to_path_buf(),
+            ] {
+                let bundled = candidate_dir.join("ai-interview-sidecar.exe");
+                if bundled.exists() {
+                    return SidecarLaunch::BundledExe {
+                        work_dir: candidate_dir,
+                        exe: bundled,
+                    };
+                }
+            }
+        }
+    }
+
     let mut candidates: Vec<PathBuf> = Vec::new();
     if let Ok(env_dir) = std::env::var("P00_SIDECAR_DIR") {
         let trimmed = env_dir.trim();
@@ -228,12 +251,28 @@ fn resolve_sidecar_paths() -> (PathBuf, PathBuf) {
     } else {
         PathBuf::from("python")
     };
-    (sidecar_dir, python_exe)
+    SidecarLaunch::PythonModule {
+        work_dir: sidecar_dir,
+        python_exe,
+    }
 }
 
 fn spawn_sidecar(port: u16, token: &str) -> Result<Child, String> {
-    let (sidecar_dir, python_exe) = resolve_sidecar_paths();
-    let mut cmd = Command::new(&python_exe);
+    let port_str = port.to_string();
+    let (work_dir, binary, args): (PathBuf, PathBuf, Vec<&str>) = match resolve_sidecar_launch() {
+        SidecarLaunch::BundledExe { work_dir, exe } => (
+            work_dir,
+            exe,
+            vec!["--host", "127.0.0.1", "--port", &port_str],
+        ),
+        SidecarLaunch::PythonModule { work_dir, python_exe } => (
+            work_dir,
+            python_exe,
+            vec!["-m", "app.main", "--host", "127.0.0.1", "--port", &port_str],
+        ),
+    };
+
+    let mut cmd = Command::new(&binary);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -241,14 +280,14 @@ fn spawn_sidecar(port: u16, token: &str) -> Result<Child, String> {
         cmd.creation_flags(CREATE_NO_WINDOW);
     }
     // Security: P00_SIDECAR_TOKEN is passed exclusively via environment variable, never CLI args.
-    cmd.current_dir(&sidecar_dir)
-        .args(["-m", "app.main", "--host", "127.0.0.1", "--port", &port.to_string()])
+    cmd.current_dir(&work_dir)
+        .args(&args)
         .env("P00_SIDECAR_TOKEN", token)
         .env("PYTHONUNBUFFERED", "1")
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit());
     cmd.spawn()
-        .map_err(|e| format!("Failed to spawn Python sidecar ({}): {}", python_exe.display(), e))
+        .map_err(|e| format!("Failed to spawn Python sidecar ({}): {}", binary.display(), e))
 }
 
 fn shutdown_sidecar_runtime(rt: &mut SidecarRuntime) {

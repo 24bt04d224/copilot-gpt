@@ -46,7 +46,7 @@ class DeepgramProvider(STTProvider):
         sample_rate: int = 16000,
         channels: int = 1,
         keyterms: Optional[list[str]] = None,
-        endpointing: int = 300,
+        endpointing: int = 150,
         utterance_end_ms: int = 1000,
         eot_threshold: float = 0.7,
         eager_eot_threshold: Optional[float] = None,
