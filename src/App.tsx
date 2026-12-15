@@ -254,19 +254,18 @@ export default function App() {
           return;
         }
 
-        try {
-          await invoke("sync_credentials_to_sidecar");
-        } catch {
-          /* ignore if unavailable */
-        }
-
         const headers = { Authorization: `Bearer ${info.token}` };
         const base = `http://127.0.0.1:${info.port}`;
-        for (let i = 0; i < 10; i++) {
+        for (let i = 0; i < 150; i++) {
           try {
             const res = await fetch(`${base}/system/resources`, { headers });
             if (res.ok) {
               setResources(await res.json());
+              try {
+                await invoke("sync_credentials_to_sidecar");
+              } catch {
+                /* ignore if unavailable */
+              }
               const devRes = await fetch(`${base}/audio/devices`, { headers });
               if (devRes.ok) {
                 const data = await devRes.json();
@@ -284,8 +283,9 @@ export default function App() {
               return;
             }
           } catch {
-            await new Promise((r) => setTimeout(r, 350));
+            /* wait for frozen sidecar HTTP server */
           }
+          await new Promise((r) => setTimeout(r, 400));
         }
         setStatusMsg("Sidecar started (waiting for HTTP ready)");
       } catch (err) {
