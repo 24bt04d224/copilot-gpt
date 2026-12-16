@@ -21,7 +21,8 @@
         "alwaysOnTop": true,
         "decorations": true,
         "transparent": false,
-        "skipTaskbar": false
+        "skipTaskbar": false,
+        "contentProtected": true
       }
     ],
     "security": {
