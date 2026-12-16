@@ -1,6 +1,6 @@
 [package]
 name = "ai-interview-copilot"
-version = "0.1.0"
+version = "0.1.2"
 description = "Standalone Windows AI Interview Copilot"
 edition = "2021"
 

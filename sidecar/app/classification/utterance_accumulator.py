@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 from enum import Enum
 from typing import Any, Dict, List, Optional, Pattern, Tuple
 
@@ -55,6 +56,7 @@ class SpeakerBuffer:
     first_segment_time: float = 0.0
     last_segment_time: float = 0.0
     total_characters: int = 0
+    last_was_partial: bool = False
 
     @property
     def text(self) -> str:
@@ -103,6 +105,7 @@ class SpeakerBuffer:
         self.first_segment_time = 0.0
         self.last_segment_time = 0.0
         self.total_characters = 0
+        self.last_was_partial = False
 
 
 @dataclass
@@ -243,19 +246,31 @@ class UtteranceAccumulator:
         speaker_change_completed = self._handle_speaker_change(speaker)
         buffer = self._get_or_create_buffer(speaker)
 
-        # Check hard timeout before appending new segment
-        if self._is_hard_timeout(buffer, timestamp):
+        # Check hard timeout or stale silence gap before appending new segment
+        if self._is_hard_timeout(buffer, timestamp) or (
+            not buffer.is_empty
+            and buffer.last_segment_time > 0.0
+            and (timestamp - buffer.last_segment_time) * 1000.0 >= self.config.soft_timeout_ms
+        ):
             timed_out = self._finalize_buffer(
-                buffer, CompletionReason.TIMEOUT, 0.70, is_partial=True
+                buffer, CompletionReason.TIMEOUT, 0.70, is_partial=buffer.last_was_partial
             )
             buffer.reset()
             buffer.append(cleaned, timestamp)
+            buffer.last_was_partial = not is_final
             if speaker_change_completed:
                 self._completed_queue.append(speaker_change_completed)
+            if is_final:
+                is_complete, reason, confidence = self._check_completeness(buffer.text)
+                if is_complete:
+                    completed = self._finalize_buffer(buffer, reason, confidence)
+                    buffer.reset()
+                    self._completed_queue.append(timed_out)
+                    return completed
             return timed_out
 
         # Deduplicate repeated or overlapping fragments from streaming STT
-        merged = self._append_with_dedup(buffer, cleaned, timestamp)
+        merged = self._append_with_dedup(buffer, cleaned, timestamp, is_final=is_final)
         if not merged and not is_final:
             return speaker_change_completed
 
@@ -367,7 +382,12 @@ class UtteranceAccumulator:
         return completed
 
     def _append_with_dedup(
-        self, buffer: SpeakerBuffer, new_text: str, timestamp: float
+        self,
+        buffer: SpeakerBuffer,
+        new_text: str,
+        timestamp: float,
+        *,
+        is_final: bool = True,
     ) -> bool:
         """
         Append `new_text` while deduplicating repeated/overlapping STT fragments.
@@ -376,24 +396,32 @@ class UtteranceAccumulator:
         """
         if buffer.is_empty:
             buffer.append(new_text, timestamp)
+            buffer.last_was_partial = not is_final
             return True
 
         last_seg = buffer.segments[-1]
         norm_new = self._norm_for_dedup(new_text)
         norm_last = self._norm_for_dedup(last_seg)
 
-        # 1. Exact duplicate of the last segment -> ignore
+        # 1. Exact duplicate of the last segment -> ignore unless terminal punctuation was added
         if norm_new == norm_last:
+            if new_text != last_seg and new_text.strip().endswith((".", "?", "!")):
+                buffer.replace_last(new_text, timestamp)
+                buffer.last_was_partial = not is_final
+                return True
+            buffer.last_was_partial = not is_final
             return False
 
         # 2. New segment is a shorter/identical prefix already contained at end of buffer
         norm_buf = self._norm_for_dedup(buffer.text)
         if norm_new and norm_buf.endswith(norm_new):
+            buffer.last_was_partial = not is_final
             return False
 
         # 3. Progressive expansion or partial transcript correction
         if norm_last and norm_new.startswith(norm_last) and len(new_text) > len(last_seg):
             buffer.replace_last(new_text, timestamp)
+            buffer.last_was_partial = not is_final
             return True
 
         norm_last_compact = norm_last.replace(" ", "")
@@ -404,15 +432,46 @@ class UtteranceAccumulator:
             and len(new_text) > len(last_seg)
         ):
             buffer.replace_last(new_text, timestamp)
+            buffer.last_was_partial = not is_final
             return True
 
         # 4. Word-level suffix/prefix overlap (e.g., sliding-window STT)
         deduped = self._strip_word_overlap(buffer.text, new_text)
         if not deduped:
+            buffer.last_was_partial = not is_final
             return False
 
+        # 5. Unstable interim hypothesis revision (e.g., "Explain dependent" -> "Explain dependency injection.")
+        if (
+            buffer.last_was_partial
+            and deduped == new_text
+            and self._is_partial_revision(last_seg, new_text)
+        ):
+            buffer.replace_last(new_text, timestamp)
+            buffer.last_was_partial = not is_final
+            return True
+
         buffer.append(deduped, timestamp)
+        buffer.last_was_partial = not is_final
         return True
+
+    @staticmethod
+    def _is_partial_revision(last_partial: str, incoming: str) -> bool:
+        """Return True when incoming revises an interim hypothesis rather than continuing it."""
+        lw = [w for w in re.sub(r"[^\w\s']", " ", last_partial.lower()).split() if w]
+        nw = [w for w in re.sub(r"[^\w\s']", " ", incoming.lower()).split() if w]
+        if not lw or not nw:
+            return False
+        if lw[0] == nw[0]:
+            return True
+        if len(lw[0]) >= 3 and len(nw[0]) >= 3:
+            if SequenceMatcher(None, lw[0], nw[0]).ratio() >= 0.70:
+                return True
+        if len(lw) >= 2:
+            prefix_slice = " ".join(nw[: len(lw)])
+            if SequenceMatcher(None, " ".join(lw), prefix_slice).ratio() >= 0.65:
+                return True
+        return False
 
     @staticmethod
     def _norm_for_dedup(text: str) -> str:

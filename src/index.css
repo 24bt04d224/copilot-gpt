@@ -291,6 +291,7 @@ button.danger {
 
 .key-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 6px;
 }
@@ -348,8 +349,22 @@ input, select {
 
 :root[data-theme="light"] .small-note,
 :root[data-theme="light"] .field-label,
-:root[data-theme="light"] .transcript-meta {
-  color: #475569;
+:root[data-theme="light"] .transcript-meta,
+:root[data-theme="light"] .metrics-row,
+:root[data-theme="light"] .answer-footer {
+  color: #334155;
+}
+
+:root[data-theme="light"] .toggle-chip {
+  background: #f1f5f9;
+  color: #1e293b;
+  border-color: #cbd5e1;
+}
+
+:root[data-theme="light"] .toggle-chip.on {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #1d4ed8;
 }
 
 .app-shell.compact {

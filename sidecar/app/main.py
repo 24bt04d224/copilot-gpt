@@ -10,13 +10,14 @@ import time
 from typing import Dict, Optional
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
 import numpy as np
 from pydantic import BaseModel, Field
 import uvicorn
 
 from app.audio.capture import DualAudioCapture, compute_rms_db, list_wasapi_devices
 from app.audio.dsp import RNNoiseDenoiser, to_mono_16k_float32
-from app.auth import BearerAuthMiddleware, authenticate_websocket
+from app.auth import ALLOWED_ORIGINS, BearerAuthMiddleware, authenticate_websocket
 from app.llm.api import (
     clear_llm_credentials,
     remove_llm_credential,
@@ -98,6 +99,13 @@ class _MockSTTProvider(STTProvider):
 def create_app(session_manager: Optional[SessionManager] = None) -> FastAPI:
     app = FastAPI(title="AI Interview Copilot Sidecar", version="0.1.0")
     app.add_middleware(BearerAuthMiddleware)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(ALLOWED_ORIGINS),
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
     app.include_router(knowledge_router)
     app.include_router(answer_router)
     app.include_router(offline_router)

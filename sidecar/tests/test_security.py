@@ -136,3 +136,34 @@ def test_psutil_hardware_guardrail_boundaries(
     assert status["admission_tier"] == expected_tier
     assert status["offline_stt_allowed"] is expected_stt
     assert status["offline_llm_allowed"] is expected_llm
+
+
+@pytest.mark.parametrize("origin", VALID_ORIGINS)
+def test_cors_preflight_and_headers_allowed_for_tauri_origins(client, origin):
+    pre = client.options(
+        "/api/answer/stream",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+    assert pre.status_code == 200
+    assert pre.headers.get("access-control-allow-origin") == origin
+
+    get_r = client.get("/health", headers={"Origin": origin, "Authorization": f"Bearer {TEST_TOKEN}"})
+    assert get_r.status_code == 200
+    assert get_r.headers.get("access-control-allow-origin") == origin
+
+
+def test_cors_preflight_rejected_for_untrusted_origin(client):
+    pre = client.options(
+        "/api/answer/stream",
+        headers={
+            "Origin": "https://evil.example",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        },
+    )
+    assert pre.status_code == 400
+    assert "access-control-allow-origin" not in pre.headers
