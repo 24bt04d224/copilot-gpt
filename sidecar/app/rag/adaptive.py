@@ -115,6 +115,7 @@ class AdaptiveRetriever:
         category: Optional[str] = None,
         conversation_history: Optional[list[dict[str, str]]] = None,
         doc_types: Optional[list[str]] = None,
+        doc_ids: Optional[list[str]] = None,
     ) -> AdaptiveRetrievalResponse:
         t0 = time.perf_counter()
         resolved_cat = category or QuestionClassifier.classify(query).category.value
@@ -122,7 +123,7 @@ class AdaptiveRetriever:
         # 1. Follow-up questions -> conversation context + hybrid retrieval
         if conversation_history and self._is_followup(query, resolved_cat, conversation_history):
             augmented = self._augment_with_history(query, conversation_history)
-            res = self.hybrid.retrieve(profile_id, augmented, top_k=top_k, mode="hybrid", doc_types=doc_types)
+            res = self.hybrid.retrieve(profile_id, augmented, top_k=top_k, mode="hybrid", doc_types=doc_types, doc_ids=doc_ids)
             elapsed = round((time.perf_counter() - t0) * 1000, 3)
             self._record("followup_context", 0, elapsed)
             return AdaptiveRetrievalResponse(
@@ -137,7 +138,7 @@ class AdaptiveRetriever:
 
         # 2. Exact technical terminology, project names, or direct resume facts -> FTS5 first
         if self._is_exact_or_resume_fact(query):
-            fts_res = self.hybrid.retrieve(profile_id, query, top_k=top_k, mode="fts5", doc_types=doc_types)
+            fts_res = self.hybrid.retrieve(profile_id, query, top_k=top_k, mode="fts5", doc_types=doc_types, doc_ids=doc_ids)
             if len(fts_res) >= self.fts_min_hits and fts_res[0].score >= self.fts_min_score:
                 elapsed = round((time.perf_counter() - t0) * 1000, 3)
                 self._record("fts5_direct", 1, elapsed)
@@ -151,7 +152,7 @@ class AdaptiveRetriever:
                 )
 
             # Weak keyword relevance -> fall back to Hybrid retrieval
-            hyb_res = self.hybrid.retrieve(profile_id, query, top_k=top_k, mode="hybrid", doc_types=doc_types)
+            hyb_res = self.hybrid.retrieve(profile_id, query, top_k=top_k, mode="hybrid", doc_types=doc_types, doc_ids=doc_ids)
             elapsed = round((time.perf_counter() - t0) * 1000, 3)
             missing = len(hyb_res) == 0 and self._is_personal_query(query, resolved_cat)
             route = "unsupported_personal" if missing else "fts5_fallback_hybrid"
@@ -167,7 +168,7 @@ class AdaptiveRetriever:
 
         # 3. General technical questions -> retrieve personal context only when relevant
         if resolved_cat in ("Technical", "Coding", "SystemDesign") and not self._is_personal_query(query, resolved_cat):
-            hyb_res = self.hybrid.retrieve(profile_id, query, top_k=top_k, mode="hybrid", doc_types=doc_types)
+            hyb_res = self.hybrid.retrieve(profile_id, query, top_k=top_k, mode="hybrid", doc_types=doc_types, doc_ids=doc_ids)
             relevant = [r for r in hyb_res if r.score >= self.general_min_score]
             elapsed = round((time.perf_counter() - t0) * 1000, 3)
             route = "general_technical_retrieved" if relevant else "general_technical_skipped"

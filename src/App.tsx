@@ -202,6 +202,23 @@ export default function App() {
   const [detectedQuestions, setDetectedQuestions] = useState<
     DetectedQuestion[]
   >([]);
+  const [selectedDocIds, setSelectedDocIds] = useState<string[] | null>(() => {
+    try {
+      const raw = localStorage.getItem("copilot_selected_doc_ids");
+      return raw ? (JSON.parse(raw) as string[]) : null;
+    } catch {
+      return null;
+    }
+  });
+  const handleSelectedDocIdsChange = (ids: string[] | null) => {
+    setSelectedDocIds(ids);
+    try {
+      if (ids === null) localStorage.removeItem("copilot_selected_doc_ids");
+      else localStorage.setItem("copilot_selected_doc_ids", JSON.stringify(ids));
+    } catch {
+      /* ignore */
+    }
+  };
   const [banner, setBanner] = useState<{
     kind: "warning" | "error";
     text: string;
@@ -738,6 +755,8 @@ export default function App() {
           activeProfileId={activeProfileId}
           onProfileChange={setActiveProfileId}
           onDocsChanged={setKnowledgeDocsCount}
+          selectedDocIds={selectedDocIds}
+          onSelectedDocIdsChange={handleSelectedDocIdsChange}
         />
       ) : null}
 
@@ -796,6 +815,7 @@ export default function App() {
               sidecarUrl={`http://127.0.0.1:${sidecar.port}`}
               authToken={sidecar.token}
               activeProfileId={activeProfileId}
+              selectedDocIds={selectedDocIds}
               detectedQuestion={detectedQuestions[0]?.text ?? ""}
               detectedCategory={detectedQuestions[0]?.category ?? ""}
               questionTriggerSeq={questionTriggerSeq}

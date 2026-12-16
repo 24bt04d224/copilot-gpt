@@ -92,6 +92,7 @@ class GenerateRequest(BaseModel):
     mode: AnswerMode = AnswerMode.GENERAL
     length: AnswerLength = AnswerLength.STANDARD
     profile_id: str | None = None
+    doc_ids: list[str] | None = None
     preferred_provider: str | None = None
     personal_context: str = ""
     conversation_context: str = ""
@@ -106,11 +107,79 @@ class PreferencesRequest(BaseModel):
 def _resolve_rag_context(req: GenerateRequest) -> tuple[str, list[dict[str, Any]], float, bool]:
     if req.personal_context.strip() or not req.profile_id:
         return req.personal_context, [], 0.0, req.missing_information
+    if req.doc_ids is not None and len(req.doc_ids) == 0:
+        return "", [], 0.0, req.missing_information
     try:
         retriever = _get_adaptive_retriever()
-        res = retriever.retrieve(req.profile_id, req.question, top_k=4)
+        docs = _rag_db.list_documents(req.profile_id)
+        if req.doc_ids is not None:
+            allowed = set(req.doc_ids)
+            target_docs = [d for d in docs if d.doc_id in allowed]
+        else:
+            target_docs = docs
+        target_ids = [d.doc_id for d in target_docs]
+
+        res = retriever.retrieve(
+            req.profile_id,
+            req.question,
+            top_k=max(4, len(target_ids) * 2),
+            doc_ids=target_ids if req.doc_ids is not None else None,
+        )
+        results: list[Any] = []
+        seen_cids: set[str] = set()
+
+        # Put resume chunks first so candidate skills, experience, and projects
+        # are never truncated by large project documents.
+        for doc in target_docs:
+            if doc.doc_type.value == "resume":
+                raw_chunks = _rag_db.list_chunks(req.profile_id, doc_ids=[doc.doc_id])
+                for ch in raw_chunks[:25]:
+                    cid = ch["chunk_id"]
+                    if cid in seen_cids:
+                        continue
+                    seen_cids.add(cid)
+                    src = ch.get("source_file") or doc.source_path or doc.doc_id
+                    if ch.get("page_number"):
+                        src = f"{src}#p{ch['page_number']}"
+                    item = retriever.hybrid._to_result(ch, 0.01, "resume_full", 0.0)
+                    item.source_ref = src
+                    results.append(item)
+
+        for item in res.results:
+            if item.chunk_id not in seen_cids:
+                seen_cids.add(item.chunk_id)
+                results.append(item)
+
+        covered_docs = {r.doc_id for r in results}
+        for doc in target_docs:
+            if doc.doc_type.value == "resume" or doc.doc_id in covered_docs:
+                continue
+            per_doc = retriever.hybrid.retrieve(
+                req.profile_id,
+                req.question,
+                top_k=2,
+                mode="hybrid",
+                doc_ids=[doc.doc_id],
+                min_score=0.0,
+                max_per_doc=2,
+            )
+            if not per_doc:
+                raw_chunks = _rag_db.list_chunks(req.profile_id, doc_ids=[doc.doc_id])
+                for ch in raw_chunks[:2]:
+                    src = ch.get("source_file") or doc.source_path or doc.doc_id
+                    if ch.get("page_number"):
+                        src = f"{src}#p{ch['page_number']}"
+                    per_doc.append(
+                        retriever.hybrid._to_result(ch, 0.001, "doc_summary", 0.0)
+                    )
+                    per_doc[-1].source_ref = src
+            for item in per_doc:
+                if item.chunk_id not in seen_cids:
+                    seen_cids.add(item.chunk_id)
+                    results.append(item)
+
         chunks_text = "\n\n".join(
-            f"[{r.source_ref}] {r.text}" for r in res.results
+            f"[{r.source_ref}] {r.text}" for r in results
         )
         sources = [
             {
@@ -119,9 +188,10 @@ def _resolve_rag_context(req: GenerateRequest) -> tuple[str, list[dict[str, Any]
                 "snippet": r.text[:160],
                 "score": round(r.score, 4),
             }
-            for r in res.results
+            for r in results
         ]
-        return chunks_text, sources, res.latency_ms, (req.missing_information or res.missing_information)
+        missing = req.missing_information or (res.missing_information and len(results) == 0)
+        return chunks_text, sources, res.latency_ms, missing
     except Exception:
         return req.personal_context, [], 0.0, req.missing_information
 

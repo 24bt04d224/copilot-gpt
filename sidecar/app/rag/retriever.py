@@ -83,23 +83,26 @@ class HybridRetriever:
         top_k: int = 5,
         mode: str = "hybrid",  # "hybrid", "fts5", "vector"
         doc_types: Optional[list[str]] = None,
+        doc_ids: Optional[list[str]] = None,
         min_score: float = 0.005,
         max_per_doc: int = 3,
     ) -> list[RetrievalResult]:
         t0 = time.perf_counter()
+        if doc_ids is not None and len(doc_ids) == 0:
+            return []
         expanded = expand_query_synonyms(query)
 
-        fts_rows = self.db.search_fts(profile_id, expanded, limit=max(top_k * 3, 12), doc_types=doc_types) if mode in ("hybrid", "fts5") else []
+        fts_rows = self.db.search_fts(profile_id, expanded, limit=max(top_k * 3, 12), doc_types=doc_types, doc_ids=doc_ids) if mode in ("hybrid", "fts5") else []
 
         vec_rows: list[dict] = []
         if mode in ("hybrid", "vector") and self.embedder is not None:
             q_emb = self.embedder.embed_query(query)
             if q_emb is not None:
-                vec_rows = self.db.search_vectors(profile_id, q_emb, limit=max(top_k * 3, 12), doc_types=doc_types)
+                vec_rows = self.db.search_vectors(profile_id, q_emb, limit=max(top_k * 3, 12), doc_types=doc_types, doc_ids=doc_ids)
 
         # Fallback to NaiveRAG TF if both FTS5 and Vector returned empty (e.g. partial token mismatch)
         if not fts_rows and not vec_rows and mode != "vector":
-            all_chunks = self.db.list_chunks(profile_id, doc_types=doc_types)
+            all_chunks = self.db.list_chunks(profile_id, doc_types=doc_types, doc_ids=doc_ids)
             q_toks = re.findall(r"[a-z0-9]+", expanded.lower())
             scored = []
             for ch in all_chunks:

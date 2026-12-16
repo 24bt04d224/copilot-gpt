@@ -7,6 +7,8 @@ interface KnowledgePanelProps {
   activeProfileId?: string;
   onProfileChange?: (profileId: string) => void;
   onDocsChanged?: (count: number) => void;
+  selectedDocIds?: string[] | null;
+  onSelectedDocIdsChange?: (ids: string[] | null) => void;
 }
 
 interface KBDoc {
@@ -31,6 +33,8 @@ export default function KnowledgePanel({
   activeProfileId = "default_profile",
   onProfileChange,
   onDocsChanged,
+  selectedDocIds = null,
+  onSelectedDocIdsChange,
 }: KnowledgePanelProps) {
     const [profileId, setProfileId] = useState(activeProfileId);
     const [candidateName, setCandidateName] = useState("Alex");
@@ -106,8 +110,16 @@ export default function KnowledgePanel({
         }),
       });
       if (res.ok) {
+        const uploaded = await res.json();
         const listRes = await fetch(`${base}/documents?profile_id=${profileId}`, { headers });
-        if (listRes.ok) setDocs((await listRes.json()).documents ?? []);
+        if (listRes.ok) {
+          const list = (await listRes.json()).documents ?? [];
+          setDocs(list);
+          onDocsChanged?.(list.length);
+        }
+        if (selectedDocIds !== null && uploaded?.doc_id && !selectedDocIds.includes(uploaded.doc_id)) {
+          onSelectedDocIdsChange?.([...selectedDocIds, uploaded.doc_id]);
+        }
         setStatus(`Indexed ${file.name}`);
       } else {
         setStatus(`Upload error: ${await res.text()}`);
@@ -190,12 +202,43 @@ export default function KnowledgePanel({
 
         {docs.length > 0 && (
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            {docs.map((d) => (
-              <div key={d.doc_id} style={{ display: "flex", justifyContent: "space-between", fontSize: 12, padding: "4px 6px", background: "#0f172a", borderRadius: 4 }}>
-                <span><FileText size={11} /> {d.title} ({d.doc_type}, {d.chunk_count} chunks)</span>
-                <button onClick={() => handleDeleteDoc(d.doc_id)}><Trash2 size={11} /></button>
-              </div>
-            ))}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 11, color: "#94a3b8" }}>
+              <span>
+                Include in Answers ({selectedDocIds === null ? docs.length : docs.filter((d) => selectedDocIds.includes(d.doc_id)).length}/{docs.length})
+              </span>
+              <span style={{ display: "flex", gap: 6 }}>
+                <button type="button" onClick={() => onSelectedDocIdsChange?.(null)} style={{ fontSize: 11, padding: "2px 6px" }}>
+                  Select All
+                </button>
+                <button type="button" onClick={() => onSelectedDocIdsChange?.([])} style={{ fontSize: 11, padding: "2px 6px" }}>
+                  None
+                </button>
+              </span>
+            </div>
+            {docs.map((d) => {
+              const checked = selectedDocIds === null || selectedDocIds.includes(d.doc_id);
+              return (
+                <div key={d.doc_id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 12, padding: "4px 6px", background: "#0f172a", borderRadius: 4, gap: 6 }}>
+                  <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", flex: 1 }}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => {
+                        const allIds = docs.map((doc) => doc.doc_id);
+                        const current = selectedDocIds === null ? allIds : selectedDocIds;
+                        const next = checked
+                          ? current.filter((id) => id !== d.doc_id)
+                          : [...current, d.doc_id];
+                        onSelectedDocIdsChange?.(next.length === allIds.length ? null : next);
+                      }}
+                    />
+                    <FileText size={11} />
+                    <span>{d.title} ({d.doc_type}, {d.chunk_count} chunks)</span>
+                  </label>
+                  <button onClick={() => handleDeleteDoc(d.doc_id)}><Trash2 size={11} /></button>
+                </div>
+              );
+            })}
           </div>
         )}
 

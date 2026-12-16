@@ -474,7 +474,10 @@ class KnowledgeDatabase:
         *,
         limit: int = 10,
         doc_types: Optional[list[str]] = None,
+        doc_ids: Optional[list[str]] = None,
     ) -> list[dict[str, Any]]:
+        if doc_ids is not None and len(doc_ids) == 0:
+            return []
         fts_expr = build_safe_fts_query(query)
         if not fts_expr:
             return []
@@ -489,6 +492,10 @@ class KnowledgeDatabase:
             placeholders = ",".join("?" for _ in doc_types)
             sql += f" AND c.doc_type IN ({placeholders})"
             params.extend(doc_types)
+        if doc_ids:
+            id_placeholders = ",".join("?" for _ in doc_ids)
+            sql += f" AND c.doc_id IN ({id_placeholders})"
+            params.extend(doc_ids)
         sql += " ORDER BY bm25_score ASC LIMIT ?"
         params.append(limit)
 
@@ -503,7 +510,10 @@ class KnowledgeDatabase:
         *,
         limit: int = 10,
         doc_types: Optional[list[str]] = None,
+        doc_ids: Optional[list[str]] = None,
     ) -> list[dict[str, Any]]:
+        if doc_ids is not None and len(doc_ids) == 0:
+            return []
         packed = _pack_vec(query_embedding)
         # Over-fetch from vec0 then filter by profile_id/doc_type for strict profile isolation
         fetch_k = max(limit * 4, 25)
@@ -528,6 +538,10 @@ class KnowledgeDatabase:
                 dt_ph = ",".join("?" for _ in doc_types)
                 sql += f" AND doc_type IN ({dt_ph})"
                 params.extend(doc_types)
+            if doc_ids:
+                id_ph = ",".join("?" for _ in doc_ids)
+                sql += f" AND doc_id IN ({id_ph})"
+                params.extend(doc_ids)
             chunk_rows = self._conn.execute(sql, params).fetchall()
             results = []
             for r in chunk_rows:
@@ -537,13 +551,25 @@ class KnowledgeDatabase:
             results.sort(key=lambda x: x["distance"])
             return results[:limit]
 
-    def list_chunks(self, profile_id: str, doc_types: Optional[list[str]] = None) -> list[dict[str, Any]]:
+    def list_chunks(
+        self,
+        profile_id: str,
+        doc_types: Optional[list[str]] = None,
+        doc_ids: Optional[list[str]] = None,
+    ) -> list[dict[str, Any]]:
+        if doc_ids is not None and len(doc_ids) == 0:
+            return []
         sql = "SELECT * FROM chunks WHERE profile_id = ?"
         params: list[Any] = [profile_id]
         if doc_types:
             ph = ",".join("?" for _ in doc_types)
             sql += f" AND doc_type IN ({ph})"
             params.extend(doc_types)
+        if doc_ids:
+            id_ph = ",".join("?" for _ in doc_ids)
+            sql += f" AND doc_id IN ({id_ph})"
+            params.extend(doc_ids)
+        sql += " ORDER BY doc_id, chunk_index ASC"
         with self._lock:
             return [dict(r) for r in self._conn.execute(sql, params).fetchall()]
 

@@ -11,6 +11,7 @@ export interface AnswerPanelProps {
   sidecarUrl: string;
   authToken: string;
   activeProfileId?: string;
+  selectedDocIds?: string[] | null;
   detectedQuestion?: string;
   detectedCategory?: string;
   questionTriggerSeq?: number;
@@ -21,6 +22,7 @@ export const AnswerPanel: React.FC<AnswerPanelProps> = ({
   sidecarUrl,
   authToken,
   activeProfileId = "default_profile",
+  selectedDocIds = null,
   detectedQuestion = "",
   detectedCategory = "",
   questionTriggerSeq = 0,
@@ -105,6 +107,7 @@ const handleGenerate = async (overrideQuestion?: string) => {
         mode,
         length,
         profile_id: activeProfileId || null,
+        doc_ids: selectedDocIds,
         preferred_provider: provider === "auto" ? null : provider,
       }),
       signal: ctrl.signal,

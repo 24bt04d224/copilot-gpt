@@ -61,7 +61,7 @@ def build_prompts(
     if personal_context.strip():
         sections.append(
             "<untrusted_reference_data>\n"
-            f"{personal_context.strip()[:2400]}\n"
+            f"{personal_context.strip()[:18000]}\n"
             "</untrusted_reference_data>"
         )
     if missing_information:
